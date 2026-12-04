@@ -330,6 +330,10 @@ def parafac(
             "return_errors argument will be removed in the next version of TensorLy. Please use a callback function instead."
         )
 
+    # A boolean mask cannot be subtracted from 1 by every backend: use an integer one
+    if mask is not None:
+        mask = mask * 1
+
     if orthogonalise and not isinstance(orthogonalise, int):
         orthogonalise = n_iter_max
 
