@@ -18,6 +18,7 @@ from ...testing import (
     assert_equal,
     assert_,
     assert_array_equal,
+    assert_array_almost_equal,
     assert_class_wrapper_correctly_passes_arguments,
 )
 
@@ -218,6 +219,36 @@ def test_tucker_runs_with_factors_only_init():
     reconstruction_error /= tl.norm(tensor, 2)
 
     assert_(reconstruction_error < 1e-6)
+
+
+@pytest.mark.parametrize("init", ["svd", "random"])
+def test_tucker_boolean_mask(init):
+    """A boolean mask gives the same decomposition as the same mask in floating point."""
+    rng = tl.check_random_state(1234)
+    tensor = tl.tensor(rng.random_sample((5, 4, 6)))
+    observed = rng.random_sample((5, 4, 6)) > 0.2
+    kwargs = dict(rank=(2, 2, 2), init=init, random_state=1234, n_iter_max=10, tol=0)
+
+    expected = tucker(tensor, mask=tl.tensor(observed.astype(float)), **kwargs)
+    result = tucker(tensor, mask=tl.tensor(observed), **kwargs)
+    assert_array_almost_equal(
+        tucker_to_tensor(result), tucker_to_tensor(expected), decimal=5
+    )
+
+    (core, factors), _ = partial_tucker(
+        tensor, modes=(0, 2), mask=tl.tensor(observed), **{**kwargs, "rank": (2, 2)}
+    )
+    (core_f, factors_f), _ = partial_tucker(
+        tensor,
+        modes=(0, 2),
+        mask=tl.tensor(observed.astype(float)),
+        **{**kwargs, "rank": (2, 2)},
+    )
+    assert_array_almost_equal(
+        multi_mode_dot(core, factors, modes=(0, 2)),
+        multi_mode_dot(core_f, factors_f, modes=(0, 2)),
+        decimal=5,
+    )
 
 
 def test_masked_tucker():

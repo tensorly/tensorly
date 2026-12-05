@@ -433,6 +433,8 @@ def svd_interface(
     U, S, V = svd_fun(matrix, n_eigenvecs=n_eigenvecs, **kwargs)
 
     if mask is not None and n_eigenvecs is not None:
+        # A boolean mask cannot be subtracted from 1 by every backend: use an integer one
+        mask = mask * 1
         for _ in range(n_iter_mask_imputation):
             # Workaround to avoid needing fill_diagonal
             St = tl.eye(tl.shape(U)[1], tl.shape(V)[0], **tl.context(matrix))
