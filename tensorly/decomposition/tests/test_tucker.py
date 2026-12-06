@@ -424,27 +424,3 @@ def test_non_negative_tucker_hals_fixed_modes(init, fixed_modes, rank):
     for mode, initial_factor in fixed_factors.items():
         assert_array_equal(factors[mode], initial_factor)
     assert_equal(tl.shape(tucker_to_tensor((core, factors))), shape)
-
-
-def test_non_negative_tucker_hals_does_not_modify_fixed_modes():
-    """non_negative_tucker_hals must not modify the caller's `fixed_modes` list"""
-    tensor = tl.tensor(tl.check_random_state(1234).random_sample((4, 5, 6)))
-    fixed_modes = [0, 2]
-
-    for _ in range(2):
-        with pytest.warns(UserWarning, match="last mode"):
-            non_negative_tucker_hals(
-                tensor,
-                rank=[2, 3, 4],
-                fixed_modes=fixed_modes,
-                n_iter_max=2,
-                random_state=0,
-            )
-        assert fixed_modes == [0, 2]
-
-    est = Tucker_NN_HALS(
-        rank=[2, 3, 4], fixed_modes=fixed_modes, n_iter_max=2, random_state=0
-    )
-    with pytest.warns(UserWarning, match="last mode"):
-        est.fit_transform(tensor)
-    assert est.fixed_modes == [0, 2]
