@@ -1,6 +1,8 @@
 numpy>=2.2
 scipy
+array-api-compat>=1.12
 pytest
+array-api-strict
 pytest-cov
 pytest-randomly
 pytest-testmon
