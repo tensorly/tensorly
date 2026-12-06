@@ -17,6 +17,7 @@ from .core import ArrayAPIBackend
 class CupyBackend(ArrayAPIBackend, backend_name="cupy"):
     xp = cupy_xp
     native = cp
+    native_numpy_signatures = True
 
     @staticmethod
     def context(tensor):

@@ -26,6 +26,7 @@ class JaxBackend(ArrayAPIBackend, backend_name="jax"):
     # jax.numpy follows the array API standard since JAX 0.4.32.
     xp = jnp
     native = jnp
+    native_numpy_signatures = True
 
     @staticmethod
     def context(tensor):

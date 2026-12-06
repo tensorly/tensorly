@@ -84,6 +84,25 @@ CASES = [
     ("moveaxis", (T, 0, -1), {}, np.moveaxis(T, 0, -1)),
     ("arcsin", (A * 0.3,), {}, np.arcsin(A * 0.3)),
     ("tensordot", (T, T), {"axes": ([1, 2], [1, 2])}, np.tensordot(T, T, ([1, 2], [1, 2]))),
+    # Arguments passed positionally, as TensorLy code does: the standard makes
+    # several of these keyword-only.
+    ("max", (A, 1), {}, np.max(A, 1)),
+    ("min", (A, 0), {}, np.min(A, 0)),
+    ("sum", (A, 0), {}, np.sum(A, 0)),
+    ("mean", (A, 1), {}, np.mean(A, 1)),
+    ("prod", (A, 0), {}, np.prod(A, 0)),
+    ("all", (A > 0, 0), {}, np.all(A > 0, 0)),
+    ("any", (A > 0, 1), {}, np.any(A > 0, 1)),
+    ("flip", (A, 0), {}, np.flip(A, 0)),
+    ("count_nonzero", (A > 0, 0), {}, np.count_nonzero(A > 0, 0)),
+    ("tensordot", (A, B, 1), {}, np.tensordot(A, B, 1)),
+    ("tensordot", (T, T, ([1, 2], [1, 2])), {}, np.tensordot(T, T, ([1, 2], [1, 2]))),
+    ("ones", ((2, 3), xps.float32), {}, np.ones((2, 3), np.float32)),
+    ("zeros", ((2, 3), xps.float32), {}, np.zeros((2, 3), np.float32)),
+    ("eye", (3, 4, 1), {}, np.eye(3, 4, 1)),
+    ("max", (A,), {"axis": 0, "keepdims": True}, np.max(A, axis=0, keepdims=True)),
+    ("where", (A > 0,), {}, np.where(A > 0)),
+    ("where", (A > 0, A, 0.0), {}, np.where(A > 0, A, 0.0)),
 ]
 
 
@@ -101,7 +120,11 @@ def test_generic_methods_use_only_the_standard(name, args, kwargs, expected):
         return arg
 
     result = getattr(strict, name)(*[convert(a) for a in args], **kwargs)
-    if isinstance(expected, (tuple, int)) and not isinstance(expected, np.ndarray):
+    if isinstance(expected, tuple) and expected and isinstance(expected[0], np.ndarray):
+        assert len(result) == len(expected)
+        for r, e in zip(result, expected):
+            assert_array_equal(strict.to_numpy(r), e)
+    elif isinstance(expected, (tuple, int)) and not isinstance(expected, np.ndarray):
         assert result == expected
     elif np.asarray(expected).dtype.kind in "iub":
         assert_array_equal(strict.to_numpy(result), expected)

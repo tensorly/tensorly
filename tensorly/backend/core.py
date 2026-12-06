@@ -1406,6 +1406,10 @@ class ArrayAPIBackend(Backend, backend_name=None):
 
     and implement :meth:`context`, :meth:`tensor`, :meth:`is_tensor` and
     :meth:`to_numpy`. Any method can still be overridden where a library needs it.
+
+    A library whose own functions follow NumPy's signatures (NumPy, JAX, CuPy)
+    also sets ``native_numpy_signatures = True``, so that functions such as
+    ``max(tensor, axis)`` keep accepting every argument NumPy accepts.
     """
 
     xp = None
@@ -1438,29 +1442,15 @@ class ArrayAPIBackend(Backend, backend_name=None):
                 "acosh",
                 "atanh",
                 "matmul",
-                "tensordot",
-                "where",
                 "maximum",
                 "minimum",
-                "ones",
-                "zeros",
                 "zeros_like",
-                "eye",
                 "reshape",
                 "stack",
                 "moveaxis",
                 "arange",
-                "max",
-                "min",
-                "mean",
-                "sum",
-                "prod",
-                "all",
-                "any",
                 "argmax",
                 "argmin",
-                "flip",
-                "count_nonzero",
                 "finfo",
             ]
         },
@@ -1475,6 +1465,33 @@ class ArrayAPIBackend(Backend, backend_name=None):
     _linalg_functions = ["solve", "qr", "svd", "eigh"]
     # Functions outside the standard, bound from ``native``.
     _native_functions = ["einsum", "kron", "trace"]
+    # Functions where NumPy accepts positional arguments that the standard makes
+    # keyword-only (``max(tensor, axis)``, ``ones(shape, dtype)``, ...) or that
+    # NumPy extends (one-argument ``where``, ``sort(axis=None)``). The wrappers
+    # below give them TensorLy's signatures. A library whose own functions
+    # already follow NumPy's signatures sets ``native_numpy_signatures = True``
+    # and these are bound from ``native`` instead, keeping every argument NumPy
+    # accepts.
+    _numpy_signature_functions = [
+        "where",
+        "ones",
+        "zeros",
+        "eye",
+        "tensordot",
+        "max",
+        "min",
+        "sum",
+        "mean",
+        "prod",
+        "all",
+        "any",
+        "flip",
+        "count_nonzero",
+        "sort",
+        "argsort",
+        "cumsum",
+    ]
+    native_numpy_signatures = False
     _attributes = [
         "int32",
         "int64",
@@ -1504,9 +1521,57 @@ class ArrayAPIBackend(Backend, backend_name=None):
             bind(name, getattr(cls.xp.linalg, name))
         for name in cls._native_functions:
             bind(name, getattr(cls.native, name))
+        if cls.native_numpy_signatures:
+            for name in cls._numpy_signature_functions:
+                bind(name, getattr(cls.native, name))
         for name in cls._attributes:
             if name not in cls.__dict__:
                 setattr(cls, name, getattr(cls.xp, name))
+
+    def where(self, condition, x=None, y=None):
+        if x is None and y is None:
+            # One-argument form, as in NumPy: indices of the non-zero elements.
+            return self.xp.nonzero(condition)
+        return self.xp.where(condition, x, y)
+
+    def ones(self, shape, dtype=None, **kwargs):
+        return self.xp.ones(shape, dtype=dtype, **kwargs)
+
+    def zeros(self, shape, dtype=None, **kwargs):
+        return self.xp.zeros(shape, dtype=dtype, **kwargs)
+
+    def eye(self, N, M=None, k=0, dtype=None, **kwargs):
+        return self.xp.eye(N, M, k=k, dtype=dtype, **kwargs)
+
+    def tensordot(self, a, b, axes=2):
+        return self.xp.tensordot(a, b, axes=axes)
+
+    def max(self, tensor, axis=None, keepdims=False, **kwargs):
+        return self.xp.max(tensor, axis=axis, keepdims=keepdims, **kwargs)
+
+    def min(self, tensor, axis=None, keepdims=False, **kwargs):
+        return self.xp.min(tensor, axis=axis, keepdims=keepdims, **kwargs)
+
+    def sum(self, tensor, axis=None, keepdims=False, **kwargs):
+        return self.xp.sum(tensor, axis=axis, keepdims=keepdims, **kwargs)
+
+    def mean(self, tensor, axis=None, keepdims=False, **kwargs):
+        return self.xp.mean(tensor, axis=axis, keepdims=keepdims, **kwargs)
+
+    def prod(self, tensor, axis=None, keepdims=False, **kwargs):
+        return self.xp.prod(tensor, axis=axis, keepdims=keepdims, **kwargs)
+
+    def all(self, tensor, axis=None, keepdims=False, **kwargs):
+        return self.xp.all(tensor, axis=axis, keepdims=keepdims, **kwargs)
+
+    def any(self, tensor, axis=None, keepdims=False, **kwargs):
+        return self.xp.any(tensor, axis=axis, keepdims=keepdims, **kwargs)
+
+    def flip(self, tensor, axis=None):
+        return self.xp.flip(tensor, axis=axis)
+
+    def count_nonzero(self, tensor, axis=None, keepdims=False):
+        return self.xp.count_nonzero(tensor, axis=axis, keepdims=keepdims)
 
     @staticmethod
     def shape(tensor):

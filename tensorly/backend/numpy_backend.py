@@ -8,6 +8,7 @@ class NumpyBackend(ArrayAPIBackend, backend_name="numpy"):
     # NumPy >= 2 follows the array API standard, so it is its own namespace.
     xp = np
     native = np
+    native_numpy_signatures = True
 
     @staticmethod
     def context(tensor):
