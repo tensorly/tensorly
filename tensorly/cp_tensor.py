@@ -351,7 +351,8 @@ def cp_flip_sign(cp_tensor, mode=0, func=None):
             for u in U:
                 u[i].shape == (s_i, R)
 
-        where `R` is fixed while `s_i` can vary with `i`
+        where `R` is fixed while `s_i` can vary with `i`.
+        For rank one, factors may also be vectors of shape ``(s_i,)``.
 
     mode: int
         mode that should receive negative signs
@@ -370,6 +371,12 @@ def cp_flip_sign(cp_tensor, mode=0, func=None):
     factors = list(factors)
     if weights is None:
         weights = T.ones(rank, **T.context(factors[0]))
+
+    # A rank-one CP tensor may use vectors as factors. Treat them as columns
+    # while flipping signs, and give them back as vectors at the end.
+    vector_modes = [T.ndim(factor) == 1 for factor in factors]
+    if any(vector_modes):
+        factors = [T.reshape(factor, (-1, 1)) for factor in factors]
 
     if func is None:
         func = T.mean
@@ -395,6 +402,12 @@ def cp_flip_sign(cp_tensor, mode=0, func=None):
     weight_signs = _phase(weights)
     factors[mode] = factors[mode] * weight_signs[np.newaxis, :]
     weights = T.abs(weights)
+
+    if any(vector_modes):
+        factors = [
+            T.reshape(factor, (-1,)) if is_vector else factor
+            for factor, is_vector in zip(factors, vector_modes)
+        ]
 
     return CPTensor((weights, factors))
 
