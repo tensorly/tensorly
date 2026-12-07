@@ -646,8 +646,8 @@ def non_negative_tucker_hals(
     if sparsity_coefficients is None or not isinstance(sparsity_coefficients, Iterable):
         sparsity_coefficients = [sparsity_coefficients] * n_modes
 
-    if fixed_modes is None:
-        fixed_modes = []
+    # Copy so that the caller's list is not modified (see remove() below)
+    fixed_modes = [] if fixed_modes is None else list(fixed_modes)
 
     if tl.ndim(tensor) - 1 in fixed_modes:
         warnings.warn(
