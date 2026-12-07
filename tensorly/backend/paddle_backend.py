@@ -23,9 +23,9 @@ from .core import (
     backend_array,
 )
 
-if paddle.__version__ != "0.0.0" and Version(paddle.__version__) < Version("2.6.0"):
+if paddle.__version__ != "0.0.0" and Version(paddle.__version__) < Version("3.0.0"):
     raise RuntimeError(
-        "TensorLy only supports paddle v2.6.0 and above, or the develop version, "
+        "TensorLy only supports paddle v3.0.0 and above, or the develop version, "
         f"but got {paddle.__version__}"
     )
 
@@ -122,26 +122,10 @@ class PaddleBackend(Backend, backend_name="paddle"):
         --------
         index
         """
-        if paddle.is_tensor(values):
-            if paddle.is_tensor(indices):
-                # indices is bool mask
-                mask_coord = paddle.concat(
-                    paddle.nonzero(indices, as_tuple=True),
-                    axis=1,
-                )
-                t = paddle.scatter_nd_add(
-                    tensor * (~indices).astype(tensor.dtype),
-                    mask_coord,
-                    values,
-                )
-                paddle.assign(t, tensor)  # inplace update
-            else:
-                # NOTE: Assure source Tensor is contiguous
-                tensor[indices] = (
-                    values if values.is_contiguous() else values.contiguous()
-                )
-        else:
-            tensor[indices] = values
+        if paddle.is_tensor(values) and not values.is_contiguous():
+            # NOTE: Assure source Tensor is contiguous
+            values = values.contiguous()
+        tensor[indices] = values
         return tensor
 
     @staticmethod
@@ -274,11 +258,6 @@ class PaddleBackend(Backend, backend_name="paddle"):
         return sol, res, rank, single_value
 
     @staticmethod
-    def sign(tensor: paddle.Tensor):
-        """paddle.sign does not support complex numbers."""
-        return paddle.sgn(tensor)
-
-    @staticmethod
     def real(tensor: paddle.Tensor):
         """paddle.real supports only complex tensors."""
         return paddle.real(tensor) if paddle.is_complex(tensor) else tensor
@@ -294,6 +273,7 @@ for name in (
         "is_tensor",
         "trace",
         "conj",
+        "sign",
         "finfo",
         "log2",
         "digamma",
@@ -307,9 +287,7 @@ for name in (
         "max",
     ]
 ):
-    if name in ["pi", "e", "inf", "nan"]:
-        PaddleBackend.register_method(name, getattr(np, name))
-    elif name in ["arctanh", "arccosh", "arcsinh", "arctan", "arccos", "arcsin"]:
+    if name in ["arctanh", "arccosh", "arcsinh", "arctan", "arccos", "arcsin"]:
         name = name.replace("arc", "a")
         PaddleBackend.register_method(name, getattr(paddle, name))
     else:

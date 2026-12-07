@@ -1,7 +1,6 @@
 try:
     import cupy as cp
     import cupyx.scipy.special
-
 except ImportError as error:
     message = (
         "Impossible to import cupy.\n"
@@ -10,17 +9,16 @@ except ImportError as error:
     )
     raise ImportError(message) from error
 
-import warnings
+import array_api_compat.cupy as cupy_xp
 
-from .core import (
-    Backend,
-    backend_types,
-    backend_basic_math,
-    backend_array,
-)
+from .core import ArrayAPIBackend
 
 
-class CupyBackend(Backend, backend_name="cupy"):
+class CupyBackend(ArrayAPIBackend, backend_name="cupy"):
+    xp = cupy_xp
+    native = cp
+    native_numpy_signatures = True
+
     @staticmethod
     def context(tensor):
         return {"dtype": tensor.dtype}
@@ -39,56 +37,4 @@ class CupyBackend(Backend, backend_name="cupy"):
             return cp.asnumpy(tensor)
         return tensor
 
-    @staticmethod
-    def ndim(tensor):
-        return tensor.ndim
-
-    @staticmethod
-    def clip(tensor, a_min=None, a_max=None):
-        return cp.clip(tensor, a_min, a_max)
-
-    @staticmethod
-    def logsumexp(tensor, axis=0):
-        max_tensor = cp.max(tensor, axis=axis, keepdims=True)
-        return cp.squeeze(
-            cp.log(cp.sum(cp.exp(tensor - max_tensor), axis=axis, keepdims=True))
-            + max_tensor,
-            axis=axis,
-        )
-
-
-for name in (
-    backend_types
-    + backend_basic_math
-    + backend_array
-    + [
-        "moveaxis",
-        "nan",
-        "transpose",
-        "copy",
-        "trace",
-        "arange",
-        "dot",
-        "kron",
-        "concatenate",
-        "max",
-        "flip",
-        "mean",
-        "argmax",
-        "sum",
-        "stack",
-        "sign",
-        "conj",
-        "real",
-        "diag",
-        "tensordot",
-        "log2",
-        "argsort",
-        "sort",
-        "shape",
-    ]
-):
-    CupyBackend.register_method(name, getattr(cp, name))
-
-for name in ["svd", "qr", "eigh", "solve", "lstsq"]:
-    CupyBackend.register_method(name, getattr(cp.linalg, name))
+    digamma = staticmethod(cupyx.scipy.special.digamma)
