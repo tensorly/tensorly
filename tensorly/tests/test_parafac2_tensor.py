@@ -4,6 +4,7 @@ import pytest
 from .. import backend as tl
 from ..base import unfold, tensor_to_vec
 from ..parafac2_tensor import (
+    Parafac2Tensor,
     parafac2_to_tensor,
     parafac2_to_unfolded,
     parafac2_to_vec,
@@ -66,6 +67,20 @@ def test_validate_parafac2_tensor():
     false_projections = [tl.tensor(rng.random_sample(tl.shape(P))) for P in projections]
     with assert_raises(ValueError):
         _validate_parafac2_tensor((weights, factors, false_projections))
+
+
+@pytest.mark.parametrize("shape", [(2, 1), (1, 2)])
+def test_complex_parafac2_projection(shape):
+    rank = shape[1]
+    factor = tl.ones((1, rank), dtype=tl.complex128)
+    factors = [factor, tl.eye(rank, dtype=tl.complex128), factor]
+    unit = tl.tensor(np.array([1, 1j]).reshape(shape) / np.sqrt(2))
+    assert Parafac2Tensor((None, factors, [unit])).shape == ((shape[0], 1),)
+
+    # Its entries' squares sum to one, but their squared magnitudes sum to three.
+    invalid = tl.tensor(np.array([np.sqrt(2), 1j]).reshape(shape))
+    with pytest.raises(ValueError, match="orthonormal"):
+        Parafac2Tensor((None, factors, [invalid]))
 
 
 # Disable tests for inplace edits, since that possibility is removed

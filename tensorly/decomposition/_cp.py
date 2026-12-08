@@ -3,7 +3,6 @@ import warnings
 
 import tensorly as tl
 from ._base_decomposition import DecompositionMixin
-from ..random import random_cp
 from ..base import unfold
 from ..cp_tensor import (
     cp_to_tensor,
@@ -61,13 +60,12 @@ def initialize_cp(
     rng = tl.check_random_state(random_state)
 
     if init == "random":
-        kt = random_cp(
-            tl.shape(tensor),
-            rank,
-            normalise_factors=False,
-            random_state=rng,
-            **tl.context(tensor),
-        )
+        # ALS starts from real uniform samples even when fitting a complex tensor.
+        shape = tl.shape(tensor)
+        rank = validate_cp_rank(shape, rank)
+        context = tl.context(tensor)
+        factors = [tl.tensor(rng.random_sample((s, rank)), **context) for s in shape]
+        kt = CPTensor((None, factors))
 
     elif init == "svd":
         factors = []

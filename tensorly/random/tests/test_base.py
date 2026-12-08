@@ -1,12 +1,72 @@
 import numpy as np
+import pytest
 from numpy.linalg import matrix_rank
 
 from ... import backend as T
-from ..base import random_cp, random_tucker, random_tt, random_tr
+from ..base import (
+    random_tensor,
+    random_cp,
+    random_parafac2,
+    random_tucker,
+    random_tt,
+    random_tt_matrix,
+    random_tr,
+)
 from ...tucker_tensor import tucker_to_tensor
 from ...tenalg import multi_mode_dot
 from ...base import unfold
 from ...testing import assert_equal, assert_array_almost_equal, assert_raises
+
+
+@pytest.mark.parametrize("dtype", ["float64", "complex64", "complex128"])
+def test_random_tensor_components(dtype):
+    shape = (3, 4)
+    reference = np.random.RandomState(10)
+    expected = reference.random_sample(shape)
+    if np.issubdtype(dtype, np.complexfloating):
+        expected = expected + 1j * reference.random_sample(shape)
+
+    rng = T.check_random_state(10)
+    actual = random_tensor(shape, random_state=rng, dtype=getattr(T, dtype))
+    assert T.context(actual)["dtype"] == getattr(T, dtype)
+    np.testing.assert_array_equal(T.to_numpy(actual), expected.astype(dtype))
+    assert rng.random_sample() == reference.random_sample()
+
+
+@pytest.mark.parametrize(
+    "generator, shape, rank",
+    [
+        (random_cp, (3, 4, 5), 2),
+        (random_tucker, (3, 4, 5), (2, 2, 2)),
+        (random_tt, (3, 4, 5), 2),
+        (random_tt_matrix, (2, 3, 2, 3), 2),
+        (random_tr, (3, 4, 5), 2),
+    ],
+)
+def test_random_complex_factors(generator, shape, rank):
+    kwargs = {"normalise_factors": False} if generator is random_cp else {}
+    decomposition = generator(
+        shape, rank, random_state=10, dtype=T.complex128, **kwargs
+    )
+    factors = list(decomposition.factors)
+    if generator is random_tucker:
+        factors.append(decomposition.core)
+    for factor in factors:
+        assert np.any(T.to_numpy(factor).imag)
+
+
+def test_random_complex_parafac2():
+    if T.get_backend() == "paddle":
+        try:
+            T.qr(T.tensor([[1j]], dtype=T.complex128))
+        except RuntimeError as error:
+            if "of kernel `qr` is not registered" in str(error):
+                pytest.skip("This Paddle build has no complex QR kernel")
+            raise
+
+    tensor = random_parafac2([(3, 4), (1, 4)], 2, random_state=10, dtype=T.complex128)
+    for factor in [*tensor.factors, *tensor.projections]:
+        assert np.any(T.to_numpy(factor).imag)
 
 
 def test_check_random_state():
