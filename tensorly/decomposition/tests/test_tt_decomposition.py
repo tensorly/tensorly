@@ -82,21 +82,13 @@ def test_tensor_train(
     shape = (3, 3, 3)
     true_rank = (1, 2, 3, 1)
 
-    rng = tl.check_random_state(random_state)
-    factors = tl.random.random_tt(
-        shape=shape, full=False, rank=true_rank, random_state=rng, dtype=tl.float64
+    tensor = random_tt(
+        shape,
+        rank=true_rank,
+        full=True,
+        random_state=random_state,
+        dtype=tl.complex128 if complex else tl.float64,
     )
-
-    if complex:
-        factors_imag = tl.random.random_tt(
-            shape=shape, full=False, rank=true_rank, random_state=rng, dtype=tl.float64
-        )
-
-        factors.factors = [
-            fm_re + (fm_im * 1.0j)
-            for fm_re, fm_im in zip(factors.factors, factors_imag.factors)
-        ]
-    tensor = tl.tt_to_tensor(factors)
     rec_factors = tensor_train(tensor, true_rank)
     rec_tensor = tl.tt_to_tensor(rec_factors)
 
