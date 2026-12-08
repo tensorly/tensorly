@@ -100,9 +100,6 @@ def initialize_decomposition(
         slice, then as many components as possible are initialized from SVD and
         the remaining components are initialized randomly.
     random_state : `np.random.RandomState`
-    mask : ndarray, optional
-        An array with the same shape as the tensor. It should be 0 where there are
-        missing values and 1 everywhere else.
 
     Returns
     -------
@@ -520,7 +517,7 @@ def parafac2(
         Activate return of iteration errors
     n_iter_parafac : int, optional
         Number of PARAFAC iterations to perform for each PARAFAC2 iteration
-    linesearch : bool, default is False
+    linesearch : bool, default is True
         Whether to perform line search as proposed by Bro in his PhD dissertation [2]_
         (similar to the PLSToolbox line search described in [3]_).
     mask : ndarray, optional
@@ -539,7 +536,10 @@ def parafac2(
             factors.
 
     errors : list
-        A list of reconstruction errors at each iteration of the algorithms.
+        Reconstruction error history, returned only when ``return_errors=True``.
+        A line-search iteration can update the most recent entry instead of
+        appending a new one, so the list length may differ from the number of
+        iterations.
 
     References
     ----------
@@ -816,6 +816,10 @@ class Parafac2(DecompositionMixin):
         Activate return of iteration errors
     n_iter_parafac : int, optional
         Number of PARAFAC iterations to perform for each PARAFAC2 iteration
+    linesearch : bool, default is False
+        Enable line search. The ``parafac2`` function defaults to ``True``.
+        With ``linesearch=True`` and ``return_errors=True``, ``errors_`` may have fewer
+        entries than the number of iterations.
     mask : ndarray, optional
         An array with the same shape as the tensor. It should be 0 where there are
         missing values and 1 everywhere else.

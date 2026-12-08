@@ -221,9 +221,7 @@ def test_tucker_runs_with_factors_only_init():
 
 
 def test_masked_tucker():
-    """Test for the masked Tucker decomposition.
-    This checks that a mask of 1's is identical to the unmasked case.
-    """
+    """Test all-observed masks, ignored outliers, and masked convergence."""
     rng = tl.check_random_state(1234)
     tensor = tl.tensor(rng.random_sample((3, 3, 3)))
     mask = tl.tensor(np.ones((3, 3, 3)))
@@ -249,6 +247,34 @@ def test_masked_tucker():
     mask_err = tl.norm(tucker_to_tensor(mask_fact) - tensor)
 
     assert_(mask_err < 0.001, "norm 2 of reconstruction higher than 0.001")
+
+    # Check reconstruction and reported errors on a masked low-rank tensor.
+    rng = tl.check_random_state(0)
+    factors = [rng.normal(size=(size, 2)) for size in (12, 10, 8)]
+    tensor = tl.tensor(np.einsum("ir,jr,kr->ijk", *factors), dtype=tl.float64)
+    mask = tl.tensor(rng.random_sample(tensor.shape) > 0.3, **tl.context(tensor))
+    masked_tensor = tensor * mask
+    tensor_norm = tl.norm(tensor)
+
+    decomposition, errors = tucker(
+        masked_tensor,
+        rank=(2, 2, 2),
+        mask=mask,
+        tol=1e-8,
+        return_errors=True,
+    )
+
+    reconstruction = tucker_to_tensor(decomposition)
+    assert tl.norm(tensor - reconstruction) / tensor_norm < 1e-5
+    assert errors[-1] < 1e-5
+
+    modes = (0, 2)
+    (core, factors), errors = partial_tucker(
+        masked_tensor, rank=(2, 2), modes=modes, mask=mask, tol=1e-8
+    )
+    reconstruction = multi_mode_dot(core, factors, modes=modes)
+    assert tl.norm(tensor - reconstruction) / tensor_norm < 1e-5
+    assert errors[-1] < 1e-5
 
 
 @pytest.mark.parametrize("init", ["svd", "random"])
@@ -358,3 +384,43 @@ def test_non_negative_tucker_hals_active_set(init):
     assert_(tl.shape(core) == (rank,) * tl.ndim(tensor))
     for i, f in enumerate(factors):
         assert_(tl.shape(f) == (tl.shape(tensor)[i], rank))
+
+
+@pytest.mark.parametrize("init", ["svd", "random", "explicit"])
+@pytest.mark.parametrize("fixed_modes", [[0], [1], [0, 1], []])
+@pytest.mark.parametrize("rank", [[2, 2, 2], [2, 3, 4]])
+def test_non_negative_tucker_hals_fixed_modes(init, fixed_modes, rank):
+    """Initialize every factor, but only update the factors that are not fixed."""
+    shape = (4, 5, 6)
+    tensor = tl.tensor(tl.check_random_state(1234).random_sample(shape))
+    initial_core, initial_factors = initialize_tucker(
+        tensor,
+        rank,
+        modes=list(range(tl.ndim(tensor))),
+        init="random" if init == "explicit" else init,
+        random_state=0,
+        non_negative=True,
+    )
+    fixed_factors = {mode: tl.copy(initial_factors[mode]) for mode in fixed_modes}
+    if init == "explicit":
+        init = (initial_core, initial_factors)
+
+    core, factors = non_negative_tucker_hals(
+        tensor,
+        rank=rank,
+        init=init,
+        fixed_modes=fixed_modes.copy(),
+        random_state=0,
+        n_iter_max=3,
+        normalize_factors=False,
+    )
+
+    assert_equal(tl.shape(core), tuple(rank))
+    assert_equal(len(factors), len(shape))
+    assert_(tl.all(core >= 0))
+    for mode, factor in enumerate(factors):
+        assert_equal(tl.shape(factor), (shape[mode], rank[mode]))
+        assert_(tl.all(factor >= 0))
+    for mode, initial_factor in fixed_factors.items():
+        assert_array_equal(factors[mode], initial_factor)
+    assert_equal(tl.shape(tucker_to_tensor((core, factors))), shape)

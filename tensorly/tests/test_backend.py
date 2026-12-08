@@ -755,3 +755,28 @@ def test_fill_diagonal_tensorflow_gradient():
         result = tl.fill_diagonal(tensor, values)
         loss = tf.reduce_sum(result**2)
     assert_array_almost_equal(tape.gradient(loss, tensor), [[2.2, 4.0], [6.0, 8.2]])
+
+
+def test_numpy_device():
+    with tl.backend_context("numpy"):
+        tensor = tl.tensor((3, 3), dtype=T.float64, device="cpu")
+        assert_equal(tensor.device, "cpu")
+        assert_equal(
+            tl.context(tensor), {"dtype": np.dtype("float64"), "device": "cpu"}
+        )
+
+        # Creating tensors from context preserves dtype and device
+        ctx = tl.context(tensor)
+        for created in (
+            tl.tensor([1, 2, 3], **ctx),
+            tl.zeros((2, 2), **ctx),
+            tl.ones((2, 2), **ctx),
+            tl.eye(2, **ctx),
+            tl.zeros_like(tensor, **ctx),
+        ):
+            assert_equal(created.dtype, tensor.dtype)
+            assert_equal(created.device, "cpu")
+
+        # Invalid device should raise ValueError
+        with assert_raises(ValueError):
+            tl.tensor((3, 3), dtype=T.float64, device="cuda")

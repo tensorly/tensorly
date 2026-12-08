@@ -11,11 +11,11 @@ import scipy.special
 class NumpyBackend(Backend, backend_name="numpy"):
     @staticmethod
     def context(tensor):
-        return {"dtype": tensor.dtype}
+        return {"dtype": tensor.dtype, "device": tensor.device}
 
     @staticmethod
-    def tensor(data, dtype=None, **kwargs):
-        return np.array(data, dtype=dtype)
+    def tensor(data, dtype=None, device=None, **kwargs):
+        return np.asarray(data, dtype=dtype, copy=True, device=device)
 
     @staticmethod
     def is_tensor(tensor):
