@@ -271,6 +271,10 @@ def parafac(
         function to use to compute the SVD, acceptable values in tensorly.SVD_FUNS
     normalize_factors : if True, aggregate the weights of each factor in a 1D-tensor
         of shape (rank, ), which will contain the norms of the factors
+    orthogonalise : bool or int, default is False
+        If True, the factors are orthogonalised (using a QR decomposition) at the
+        start of every iteration. If an int K > 0, they are orthogonalised at the
+        start of the first K iterations only.
     tol : float, optional
         (Default: 1e-6) Relative reconstruction error tolerance. The
         algorithm is considered to have found the global minimum when the
@@ -330,7 +334,8 @@ def parafac(
             "return_errors argument will be removed in the next version of TensorLy. Please use a callback function instead."
         )
 
-    if orthogonalise and not isinstance(orthogonalise, int):
+    # bool is a subclass of int, so True has to be checked explicitly
+    if orthogonalise is True or (orthogonalise and not isinstance(orthogonalise, int)):
         orthogonalise = n_iter_max
 
     if linesearch:
@@ -403,7 +408,7 @@ def parafac(
             callback(cp_tensor, callback_error)
 
     for iteration in range(n_iter_max):
-        if orthogonalise and iteration <= orthogonalise:
+        if orthogonalise and iteration < orthogonalise:
             factors = [
                 tl.qr(f)[0] if min(tl.shape(f)) >= rank else f
                 for i, f in enumerate(factors)
@@ -894,6 +899,10 @@ class CP(DecompositionMixin):
         function to use to compute the SVD, acceptable values in tensorly.SVD_FUNS
     normalize_factors : if True, aggregate the weights of each factor in a 1D-tensor
         of shape (rank, ), which will contain the norms of the factors
+    orthogonalise : bool or int, default is False
+        If True, the factors are orthogonalised (using a QR decomposition) at the
+        start of every iteration. If an int K > 0, they are orthogonalised at the
+        start of the first K iterations only.
     tol : float, optional
         (Default: 1e-6) Relative reconstruction error tolerance. The
         algorithm is considered to have found the global minimum when the
