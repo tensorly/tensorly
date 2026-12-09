@@ -289,7 +289,9 @@ def cp_normalize(cp_tensor):
             for u in U:
                 u[i].shape == (s_i, R)
 
-        where `R` is fixed while `s_i` can vary with `i`
+        where `R` is fixed while `s_i` can vary with `i`. For rank one,
+        inputs may also be vectors of shape ``(s_i,)``. Returned factors
+        always have an explicit rank dimension.
 
     Returns
     -------
@@ -303,6 +305,8 @@ def cp_normalize(cp_tensor):
 
     normalized_factors = []
     for i, factor in enumerate(factors):
+        if T.ndim(factor) == 1:
+            factor = T.reshape(factor, (-1, 1))
         if i == 0:
             factor = factor * weights
             weights = T.ones(rank, **T.context(factor))
