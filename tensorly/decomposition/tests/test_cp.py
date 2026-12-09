@@ -94,6 +94,12 @@ def test_parafac(
 
     tensor = tl.cp_to_tensor(factors)
 
+    # The complex factors are not orthogonal (their real and imaginary parts are
+    # drawn independently), so orthogonalising at every iteration cannot converge
+    # to them: only orthogonalise the first few iterations in that case.
+    if complex and orthogonalise:
+        orthogonalise = 2
+
     # Callback to record error
     errors = ErrorTracker()
 
@@ -275,6 +281,38 @@ def test_parafac_linesearch():
         f"Relative reconstruction error with line-search={rec_error_ls} VS {rec_error} without."
         "CP with line-search seems to have converged more slowly.",
     )
+
+
+@pytest.mark.parametrize(
+    "orthogonalise,expected_iterations", [(False, 0), (True, 20), (1, 1), (5, 5)]
+)
+def test_parafac_orthogonalise_iterations(
+    monkeypatch, orthogonalise, expected_iterations
+):
+    """Test that True orthogonalises every iteration and K the first K (#731)."""
+    n_iter_max = 20
+    tensor = T.tensor(tl.check_random_state(0).random_sample((6, 7, 8)))
+
+    qr = tl.qr
+    n_qr_calls = 0
+
+    def counting_qr(*args, **kwargs):
+        nonlocal n_qr_calls
+        n_qr_calls += 1
+        return qr(*args, **kwargs)
+
+    monkeypatch.setattr(tl, "qr", counting_qr)
+    parafac(
+        tensor,
+        rank=3,
+        n_iter_max=n_iter_max,
+        tol=0,
+        init="random",
+        random_state=0,
+        orthogonalise=orthogonalise,
+    )
+    # One QR decomposition per factor (3 factors) for each orthogonalised iteration
+    assert n_qr_calls == 3 * expected_iterations
 
 
 @pytest.mark.parametrize("true_rank,rank", [(1, 1), (3, 3)])
