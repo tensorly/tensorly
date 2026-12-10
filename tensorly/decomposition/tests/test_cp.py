@@ -651,3 +651,14 @@ def test_fixed_modes_not_rescaled_by_init_weights(func):
             assert_array_almost_equal(out.factors[mode], factors_before[mode])
         for f, f0 in zip(init.factors, factors_before):
             assert_array_equal(f, f0)
+
+
+def test_parafac_svd_init_rank_above_unfolding_columns():
+    """SVD init pads the factors when an unfolding has fewer columns than the rank"""
+    tensor = tl.tensor(np.arange(20, dtype=float).reshape(5, 2, 2))
+
+    for rank in (5, 6):
+        for func in (parafac, non_negative_parafac):
+            out = func(tensor, rank=rank, init="svd", n_iter_max=2)
+            shapes = [tuple(tl.shape(f)) for f in out.factors]
+            assert shapes == [(5, rank), (2, rank), (2, rank)]
