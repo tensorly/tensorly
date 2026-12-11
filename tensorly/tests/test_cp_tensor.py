@@ -492,6 +492,29 @@ def test_cp_permute_factors():
     assert_array_almost_equal(cp_to_tensor(cp_tensors[1]), cp_to_tensor(cp_tensor_3))
 
 
+def test_cp_permute_factors_tuple_input():
+    """Test cp_permute_factors with (weights, factors) tuples."""
+    cp_tensor_1 = random_cp((3, 4, 5), 4, random_state=0)
+    col_order = [1, 0, 3, 2]
+    cp_tuple = (
+        tl.copy(cp_tensor_1.weights),
+        [f[:, col_order] for f in cp_tensor_1.factors],
+    )
+
+    # one target tuple
+    permuted, permutation = cp_permute_factors(cp_tensor_1, cp_tuple)
+    assert_array_almost_equal(permutation[0], col_order)
+    assert_array_almost_equal(cp_to_tensor(permuted), cp_to_tensor(cp_tuple))
+    for f in range(3):
+        assert_array_almost_equal(permuted.factors[f], cp_tensor_1.factors[f])
+
+    # two target tuples
+    permuted, permutation = cp_permute_factors(cp_tensor_1, [cp_tuple, cp_tuple])
+    for i in range(2):
+        assert_array_almost_equal(permutation[i], col_order)
+        assert_array_almost_equal(cp_to_tensor(permuted[i]), cp_to_tensor(cp_tuple))
+
+
 def test_cp_norm_vector_factors():
     vectors = [tl.tensor([1.0, -2.0]), tl.tensor([3.0, 4.0, -5.0])]
     for columns in [(False, False), (True, False), (False, True), (True, True)]:
