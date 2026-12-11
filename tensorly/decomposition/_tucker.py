@@ -226,9 +226,9 @@ def partial_tucker(
     else:
         rank = tuple(rank)
 
-    # A boolean mask cannot be subtracted from 1 by every backend: use an integer one
+    # A boolean mask cannot be subtracted from 1 by every backend: use the tensor dtype
     if mask is not None:
-        mask = mask * 1
+        mask = tl.tensor(mask, dtype=tensor.dtype)
 
     # SVD init
     core, factors = initialize_tucker(
