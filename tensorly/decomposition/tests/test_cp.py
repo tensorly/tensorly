@@ -212,6 +212,22 @@ def test_parafac(
     )
 
 
+@pytest.mark.parametrize("init", ["svd", "random"])
+def test_parafac_boolean_mask(init):
+    """A boolean mask gives the same decomposition as the same mask in floating point."""
+    tensor = random_cp((5, 4, 6), rank=2, full=True, random_state=1234)
+    observed = np.ones((5, 4, 6), dtype=bool)
+    observed[1, :, 3] = False
+    observed[:, 2, 3] = False
+    kwargs = dict(rank=2, init=init, random_state=1234, n_iter_max=10, tol=0)
+
+    expected = parafac(tensor, mask=tl.tensor(observed.astype(float)), **kwargs)
+    result = parafac(tensor, mask=tl.tensor(observed), **kwargs)
+    assert_array_almost_equal(
+        tl.cp_to_tensor(result), tl.cp_to_tensor(expected), decimal=5
+    )
+
+
 @pytest.mark.parametrize("linesearch", [True, False])
 def test_masked_parafac(linesearch):
     """Test for the masked CANDECOMP-PARAFAC decomposition.

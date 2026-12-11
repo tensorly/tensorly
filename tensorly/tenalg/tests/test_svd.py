@@ -1,6 +1,6 @@
 import pytest
 import numpy as np
-from ...testing import assert_
+from ...testing import assert_, assert_array_almost_equal
 from ..svd import svd_interface
 import tensorly as tl
 from ...testing import assert_
@@ -150,3 +150,22 @@ def test_nonnegative_parafac_rank_deficient_svd_init(shape):
         X, rank=3, svd="symeig_svd", n_iter_max=3, random_state=0
     )
     assert np.isfinite(tl.to_numpy(tl.cp_to_tensor(factors))).all()
+
+
+def test_svd_interface_boolean_mask():
+    """A boolean mask imputes the missing values like the same mask in floating point."""
+    rng = tl.check_random_state(1234)
+    X = tl.tensor(rng.random_sample((10, 5)))
+    observed = rng.random_sample((10, 5)) > 0.2
+
+    expected = svd_interface(
+        X,
+        n_eigenvecs=2,
+        mask=tl.tensor(observed.astype(float)),
+        n_iter_mask_imputation=3,
+    )
+    result = svd_interface(
+        X, n_eigenvecs=2, mask=tl.tensor(observed), n_iter_mask_imputation=3
+    )
+    for res, exp in zip(result, expected):
+        assert_array_almost_equal(res, exp, decimal=5)
