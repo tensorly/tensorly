@@ -705,9 +705,9 @@ def cp_permute_factors(ref_cp_tensor, tensors_to_permute):
 
     Parameters
     ----------
-    ref_cp_tensor : cp tensor
+    ref_cp_tensor : CPTensor or (weights, factors)
         The tensor that serves as a reference for permutation.
-    tensors_to_permute : cp tensor or list of cp tensors
+    tensors_to_permute : CPTensor or (weights, factors), or list of them
         The tensors to permute so that the order of components match the reference tensor. Number of components must match.
 
     Returns
@@ -717,12 +717,13 @@ def cp_permute_factors(ref_cp_tensor, tensors_to_permute):
         list of permuted indices. Lenght is equal to rank of cp_tensors.
     """
     if not isinstance(tensors_to_permute, list):
+        tensors_to_permute = CPTensor(tensors_to_permute)
         permuted_tensors = [tensors_to_permute.cp_copy()]
         tensors_to_permute = [tensors_to_permute]
     else:
         permuted_tensors = []
         for i in range(len(tensors_to_permute)):
-            permuted_tensors.append(tensors_to_permute[i].cp_copy())
+            permuted_tensors.append(CPTensor(tensors_to_permute[i]).cp_copy())
             tensors_to_permute[i] = cp_normalize(tensors_to_permute[i])
     ref_cp_tensor = cp_normalize(ref_cp_tensor)
     n_tensors = len(tensors_to_permute)
