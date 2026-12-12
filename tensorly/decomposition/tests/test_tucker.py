@@ -220,6 +220,27 @@ def test_tucker_runs_with_factors_only_init():
     assert_(reconstruction_error < 1e-6)
 
 
+@pytest.mark.parametrize("init_type", ["tucker_tensor", "list", "tuple"])
+def test_tucker_does_not_modify_init(init_type):
+    """A (core, factors) init is not modified, whatever the container of the factors."""
+    rng = tl.check_random_state(1234)
+    rank = (2, 3, 2)
+    tensor = tl.tensor(rng.random_sample((4, 5, 6)))
+    init = random_tucker((4, 5, 6), rank=rank, random_state=rng)
+    core_before = tl.copy(init.core)
+    factors_before = [tl.copy(f) for f in init.factors]
+    if init_type == "list":
+        init = (init.core, list(init.factors))
+    elif init_type == "tuple":
+        init = (init.core, tuple(init.factors))
+
+    tucker(tensor, rank=rank, init=init, n_iter_max=2)
+
+    assert_array_equal(init[0], core_before)
+    for f, f0 in zip(init[1], factors_before):
+        assert_array_equal(f, f0)
+
+
 def test_masked_tucker():
     """Test all-observed masks, ignored outliers, and masked convergence."""
     rng = tl.check_random_state(1234)
