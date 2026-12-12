@@ -107,7 +107,7 @@ def khatri_rao(matrices, weights=None, skip_matrix=None, mask=None):
 
     if mask is not None:
         equation += "," + "".join(individual_dims)
-        matrices.append(mask)
+        matrices = [*matrices, mask]
 
     equation += "->" + "".join(individual_dims) + shared_dim
 
