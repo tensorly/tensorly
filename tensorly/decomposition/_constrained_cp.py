@@ -132,13 +132,13 @@ def initialize_constrained_parafac(
     elif isinstance(init, (tuple, list, CPTensor)):
         try:
             weights, factors = CPTensor(init)
+            # Copy the factors so that the caller's init is never modified in place
+            factors = [tl.copy(f) for f in factors]
 
-            if tl.all(weights == 1):
-                weights, factors = CPTensor((None, factors))
-            else:
-                weights_avg = tl.prod(weights) ** (1.0 / tl.shape(weights)[0])
-                for i in range(len(factors)):
-                    factors[i] = factors[i] * weights_avg
+            if not tl.all(weights == 1):
+                # Pull the weights in the last factor, which is never fixed, so
+                # that fixed factors are left untouched and the model is preserved
+                factors[-1] = factors[-1] * tl.reshape(weights, (1, -1))
             kt = CPTensor((None, factors))
             return kt
         except ValueError:

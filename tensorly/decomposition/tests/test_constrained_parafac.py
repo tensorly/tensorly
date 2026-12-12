@@ -547,3 +547,22 @@ def test_constrained_parafac_random_initialization_seed():
     assert_array_almost_equal(first.weights, second.weights)
     for first_factor, second_factor in zip(first.factors, second.factors):
         assert_array_almost_equal(first_factor, second_factor)
+
+
+def test_constrained_parafac_cp_init_with_weights():
+    """A CP init with non-unit weights is used as is: the initial model is
+    preserved, fixed factors are returned unchanged and `init` is not modified."""
+    rng = T.check_random_state(1234)
+    shape = (6, 3, 12)
+    factors = [T.tensor(rng.uniform(0.1, 1, size=(s, 2))) for s in shape]
+    init = CPTensor((T.tensor([2.0, 5.0]), factors))
+    factors_before = [T.copy(f) for f in factors]
+
+    initial = initialize_constrained_parafac(T.zeros(shape), 2, init=init)
+    assert_array_almost_equal(cp_to_tensor(initial), cp_to_tensor(init))
+
+    tensor = T.tensor(rng.uniform(0.1, 1, size=shape))
+    out = constrained_parafac(tensor, 2, init=init, fixed_modes=[0], n_iter_max=2)
+    assert_array_almost_equal(out.factors[0], factors_before[0])
+    for f, f0 in zip(init.factors, factors_before):
+        assert_array_almost_equal(f, f0)
