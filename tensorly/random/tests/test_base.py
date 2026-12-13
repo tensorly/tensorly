@@ -33,10 +33,25 @@ def test_random_tensor_components(dtype):
     assert rng.random_sample() == reference.random_sample()
 
 
+@pytest.mark.parametrize("dtype", ["complex64", "complex128"])
+def test_random_complex_cp(dtype):
+    shape = (3, 4, 5)
+    dtype = getattr(T, dtype)
+    cp = random_cp(shape, 2, random_state=10, dtype=dtype)
+    for factor in cp.factors:
+        assert T.context(factor)["dtype"] == dtype
+        values = T.to_numpy(factor)
+        assert np.any(values.imag)
+        np.testing.assert_allclose(np.linalg.norm(values, axis=0), 1, rtol=1e-6)
+
+    # Normalizing the factors must preserve the tensor drawn with the same seed.
+    dense = random_cp(shape, 2, full=True, random_state=10, dtype=dtype)
+    assert_array_almost_equal(cp.to_tensor(), dense, decimal=5)
+
+
 @pytest.mark.parametrize(
     "generator, shape, rank",
     [
-        (random_cp, (3, 4, 5), 2),
         (random_tucker, (3, 4, 5), (2, 2, 2)),
         (random_tt, (3, 4, 5), 2),
         (random_tt_matrix, (2, 3, 2, 3), 2),
@@ -44,10 +59,7 @@ def test_random_tensor_components(dtype):
     ],
 )
 def test_random_complex_factors(generator, shape, rank):
-    kwargs = {"normalise_factors": False} if generator is random_cp else {}
-    decomposition = generator(
-        shape, rank, random_state=10, dtype=T.complex128, **kwargs
-    )
+    decomposition = generator(shape, rank, random_state=10, dtype=T.complex128)
     factors = list(decomposition.factors)
     if generator is random_tucker:
         factors.append(decomposition.core)

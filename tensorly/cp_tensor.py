@@ -309,7 +309,7 @@ def cp_normalize(cp_tensor):
 
         scales = T.norm(factor, axis=0)
         scales_non_zero = T.where(
-            scales == 0, T.ones(T.shape(scales), **T.context(factor)), scales
+            scales == 0, T.ones(T.shape(scales), **T.context(scales)), scales
         )
         weights = weights * scales
         normalized_factors.append(factor / T.reshape(scales_non_zero, (1, -1)))
