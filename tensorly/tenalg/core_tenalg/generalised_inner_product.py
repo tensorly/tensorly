@@ -18,7 +18,8 @@ def inner(tensor1, tensor2, n_modes=None):
         * if None, the traditional inner product is returned (i.e. a float)
         * otherwise, the product between the `n_modes` last modes of `tensor1`
             and the `n_modes` first modes of `tensor2` is returned.
-            The resulting tensor's order is `ndim(tensor1) - n_modes`.
+            The result has order `ndim(tensor1) + ndim(tensor2) - 2 * n_modes`.
+            For zero common modes this is the outer product.
 
     Returns
     -------
@@ -38,9 +39,10 @@ def inner(tensor1, tensor2, n_modes=None):
     # Inner product along `n_modes` common modes
     shape_t1 = list(T.shape(tensor1))
     shape_t2 = list(T.shape(tensor2))
-    common_modes = shape_t1[len(shape_t1) - n_modes :]
+    offset = len(shape_t1) - n_modes
+    common_modes = shape_t1[offset:]
     common_size = int(np.prod(common_modes))
-    output_shape = shape_t1[:-n_modes] + shape_t2[n_modes:]
+    output_shape = shape_t1[:offset] + shape_t2[n_modes:]
 
     if common_modes != shape_t2[:n_modes]:
         raise ValueError(

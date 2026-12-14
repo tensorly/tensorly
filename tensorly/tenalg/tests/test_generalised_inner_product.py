@@ -25,3 +25,13 @@ def test_inner():
     # Inner product of tensors with different shapes is not defined
     with assert_raises(ValueError):
         inner(tensor_1, tensor_2)
+
+
+def test_inner_zero_modes():
+    """With no contracted modes, keep all axes of both operands."""
+    left = T.tensor([[1.0, 2.0], [3.0, 4.0]])
+    right = T.tensor([2.0, 3.0, 4.0])
+    expected = T.reshape(left, (2, 2, 1)) * right
+    result = inner(left, right, n_modes=0)
+    assert_equal(tuple(T.shape(result)), (2, 2, 3))
+    assert_array_almost_equal(result, expected)
