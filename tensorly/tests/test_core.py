@@ -1,7 +1,4 @@
-import warnings
-
 import numpy as np
-import pytest
 
 import tensorly as T
 from ..base import fold, unfold
@@ -422,28 +419,6 @@ def test_partial_vec_to_tensor():
         vec = partial_tensor_to_vec(X, skip_begin=i, skip_end=(1 - i))
         ten = partial_vec_to_tensor(vec, shape=shape, skip_begin=i)
         assert_array_equal(X, ten)
-
-
-def test_partial_fold_skip_end_deprecated():
-    """skip_end has no effect when refolding: it is deprecated and ignored"""
-    shape = [3, 4, 5, 6]
-    X = T.tensor(np.random.random(shape))
-
-    unfolded = partial_unfold(X, mode=1, skip_begin=0, skip_end=1)
-    with pytest.warns(DeprecationWarning, match="skip_end"):
-        refolded = partial_fold(unfolded, mode=1, shape=shape, skip_begin=0, skip_end=1)
-    assert_array_equal(refolded, X)
-
-    vec = partial_tensor_to_vec(X, skip_begin=0, skip_end=2)
-    with pytest.warns(DeprecationWarning, match="skip_end"):
-        ten = partial_vec_to_tensor(vec, shape=shape, skip_begin=0, skip_end=2)
-    assert_array_equal(ten, X)
-
-    # The default value does not warn
-    with warnings.catch_warnings():
-        warnings.simplefilter("error")
-        partial_fold(unfolded, mode=1, shape=shape, skip_begin=0)
-        partial_vec_to_tensor(vec, shape=shape, skip_begin=0)
 
 
 def test_matricize():

@@ -137,18 +137,6 @@ def partial_unfold(tensor, mode=0, skip_begin=1, skip_end=0, ravel_tensors=False
     return tl.reshape(tl.moveaxis(tensor, mode + skip_begin, skip_begin), new_shape)
 
 
-def _warn_skip_end_deprecated(skip_end, function_name):
-    """Warns that `skip_end` is ignored when refolding a partially unfolded tensor."""
-    if skip_end:
-        warnings.warn(
-            f"The skip_end argument of {function_name} has no effect, since the "
-            "skipped dimensions are already included in shape. It is deprecated "
-            "and will be removed in a future version of TensorLy.",
-            DeprecationWarning,
-            stacklevel=3,
-        )
-
-
 def partial_fold(unfolded, mode, shape, skip_begin=1, skip_end=0):
     """Re-folds a partially unfolded tensor
 
@@ -172,7 +160,14 @@ def partial_fold(unfolded, mode, shape, skip_begin=1, skip_end=0):
     ndarray
         partially re-folded tensor
     """
-    _warn_skip_end_deprecated(skip_end, "partial_fold")
+    if skip_end:
+        warnings.warn(
+            "The skip_end argument of partial_fold has no effect, since the "
+            "skipped dimensions are already included in shape. It is deprecated "
+            "and will be removed in a future version of TensorLy.",
+            DeprecationWarning,
+            stacklevel=2,
+        )
     transposed_shape = list(shape)
     mode_dim = transposed_shape.pop(skip_begin + mode)
     transposed_shape.insert(skip_begin, mode_dim)
@@ -226,8 +221,9 @@ def partial_vec_to_tensor(matrix, shape, skip_begin=1, skip_end=0):
     ndarray
         full tensor
     """
-    _warn_skip_end_deprecated(skip_end, "partial_vec_to_tensor")
-    return partial_fold(matrix, mode=0, shape=shape, skip_begin=skip_begin)
+    return partial_fold(
+        matrix, mode=0, shape=shape, skip_begin=skip_begin, skip_end=skip_end
+    )
 
 
 def matricize(tensor, row_modes, column_modes=None):
