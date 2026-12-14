@@ -24,6 +24,7 @@ def correlation_index(
 
     method : str, optional
         Method to obtain the CorrIndex by comparing the A matrices from two decompositions, by default 'stacked'.
+        All methods except 'stacked' require the same number of factors in each list.
         Possible options are:
 
         - 'stacked' : The original method implemented in [1]. Here all A matrices from the same decomposition are
@@ -57,6 +58,8 @@ def correlation_index(
         X_1 = [tl.concatenate(factors_1, 0)]
         X_2 = [tl.concatenate(factors_2, 0)]
     else:
+        if len(factors_1) != len(factors_2):
+            raise ValueError("Both decompositions must have the same number of factors")
         X_1 = factors_1
         X_2 = factors_2
 
