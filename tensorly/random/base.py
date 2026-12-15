@@ -9,10 +9,24 @@ from .. import backend as T
 import warnings
 
 
+def _is_complex_dtype(dtype):
+    try:
+        return np.issubdtype(dtype, np.complexfloating)
+    except TypeError:
+        # Some backends use dtype objects that NumPy does not recognize.
+        return dtype in (T.complex64, T.complex128)
+
+
 def random_tensor(shape, random_state=None, **context):
-    """Create a random tensor"""
+    """Draw uniform samples on [0, 1).
+
+    For a complex dtype, the real and imaginary parts are sampled independently.
+    """
     rns = T.check_random_state(random_state)
-    return T.tensor(rns.random_sample(shape), **context)
+    samples = rns.random_sample(shape)
+    if context.get("dtype") is not None and _is_complex_dtype(context["dtype"]):
+        samples = samples + 1j * rns.random_sample(shape)
+    return T.tensor(samples, **context)
 
 
 def random_parafac2(
@@ -40,7 +54,7 @@ def random_parafac2(
 
     projection_matrices = []
     for shape in shapes:
-        random_matrix = T.tensor(rns.random_sample((shape[0], rank)), **context)
+        random_matrix = random_tensor((shape[0], rank), random_state=rns, **context)
         if shape[0] >= rank:
             projection_matrices.append(T.qr(random_matrix)[0])
         else:
@@ -105,7 +119,7 @@ def random_cp(
         )
 
     rns = T.check_random_state(random_state)
-    factors = [T.tensor(rns.random_sample((s, rank)), **context) for s in shape]
+    factors = [random_tensor((s, rank), random_state=rns, **context) for s in shape]
     weights = T.ones(rank, **context)
     if orthogonal:
         factors = [T.qr(factor)[0] for factor in factors]
@@ -165,13 +179,13 @@ def random_tucker(
     factors = []
     for s, r in zip(shape, rank):
         if orthogonal:
-            factor = T.tensor(rns.random_sample((s, s)), **context)
+            factor = random_tensor((s, s), random_state=rns, **context)
             Q, _ = T.qr(factor)
             factors.append(T.tensor(Q[:, :r]))
         else:
-            factors.append(T.tensor(rns.random_sample((s, r)), **context))
+            factors.append(random_tensor((s, r), random_state=rns, **context))
 
-    core = T.tensor(rns.random_sample(rank), **context)
+    core = random_tensor(rank, random_state=rns, **context)
 
     if non_negative:
         factors = [T.abs(f) for f in factors]
@@ -224,7 +238,7 @@ def random_tt(shape, rank, full=False, random_state=None, **context):
 
     rns = T.check_random_state(random_state)
     factors = [
-        T.tensor(rns.random_sample((rank[i], s, rank[i + 1])), **context)
+        random_tensor((rank[i], s, rank[i + 1]), random_state=rns, **context)
         for i, s in enumerate(shape)
     ]
 
@@ -316,7 +330,7 @@ def random_tr(shape, rank, full=False, random_state=None, **context):
 
     rns = T.check_random_state(random_state)
     factors = [
-        T.tensor(rns.random_sample((rank[i], s, rank[i + 1])), **context)
+        random_tensor((rank[i], s, rank[i + 1]), random_state=rns, **context)
         for i, s in enumerate(shape)
     ]
 
