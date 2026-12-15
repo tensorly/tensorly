@@ -46,10 +46,9 @@ class ErrorTracker:
 @pytest.mark.parametrize("init", ["svd", "random"])
 @pytest.mark.parametrize("normalize_factors", [False, True])
 @pytest.mark.parametrize("random_state", [1, 1234])
-# tensorflow has issues with type promotion that would require more code changes
 @pytest.mark.parametrize(
     "complex",
-    [False] if tl.get_backend() in ["tensorflow", "paddle"] else [True, False],
+    [False] if tl.get_backend() == "paddle" else [True, False],
 )
 def test_parafac(
     linesearch,

@@ -248,7 +248,7 @@ def test_increasing_variance_random():
     Y = tl.tensor(np.random.rand(20, 7))
     R2s = []
     # CP_PLSR's default tol=1e-9 may never trigger early stopping on backends
-    # with lower numerical precision (e.g. jax/tensorflow), letting each of
+    # with lower numerical precision (e.g. jax), letting each of
     # the 11 fits below run to the default n_iter_max=100. 40 already
     # reproduces the same increasing R2s (verified across many random seeds).
     for r in range(1, 12):

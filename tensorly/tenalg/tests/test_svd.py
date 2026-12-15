@@ -63,7 +63,7 @@ def test_svd_interface_approx(shape, rank, is_complex, is_u_based_flip_sign):
     S_imag = 0j if is_complex else 0  # for dtype casting of S matrix
     X_aprox = U[:, :r] @ tl.diag(S[:r] + S_imag) @ V[:r, :]
     err = tl.norm(X - X_aprox, 2) / tl.norm(X, 2)
-    assert_(tl.abs(err) < tol)  # abs due to cplx output of tf
+    assert_(tl.abs(err) < tol)
 
 
 @pytest.mark.parametrize("shape", [(10, 5), (5, 10)])

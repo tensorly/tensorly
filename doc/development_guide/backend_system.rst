@@ -12,9 +12,9 @@ a thread-local way.  You can obtain the backend that is currently being used wit
 
 You may set the backend globally with the ``set_backend()`` function::
 
-    >>> tl.set_backend('tensorflow')
+    >>> tl.set_backend('pytorch')
     >>> tl.get_backend()
-    'tensorflow'
+    'pytorch'
 
 Setting the backend is local to the thread that ``set_backend()`` is
 executed on. This enables third-party packages (e.g. Dask) to parallelize
@@ -85,7 +85,7 @@ Additionally, the modules themselves are also wrapped such that certain
 global (module-level) variables ar dynamically dispatched as well, like
 ``property`` or other class descriptors. This is to ensure that variables
 such as ``int32`` or ``float64`` point to the correct, backend-specific
-object.  For example, numpy's ``np.int32`` and tensorflow's ``tf.int32``
+object.  For example, numpy's ``np.int32`` and pytorch's ``torch.int32``
 are not compatible. 
 
 

@@ -13,7 +13,7 @@ from ...testing import (
 @pytest.mark.parametrize("random_state", [1, 1234])
 @pytest.mark.parametrize(
     "complex",
-    [False] if tl.get_backend() in ["tensorflow", "paddle"] else [True, False],
+    [False] if tl.get_backend() == "paddle" else [True, False],
 )
 def test_tensor_train(
     random_state,

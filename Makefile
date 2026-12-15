@@ -19,7 +19,6 @@ test-all:
 	TENSORLY_BACKEND='cupy' pytest -v tensorly
 	TENSORLY_BACKEND='pytorch' pytest -v tensorly
 	TENSORLY_BACKEND='jax' pytest -v tensorly
-	TENSORLY_BACKEND='tensorflow' pytest -v tensorly
 
 test-coverage:
 	TENSORLY_BACKEND=$(BACKEND) pytest -v --cov tensorly tensorly
