@@ -72,6 +72,51 @@ From this **cp tensor** (presented as a list of matrices) you can reconstruct a 
     [ 0.  0.  0.  0.  0.  0.  0.  0.  0.  0.  0.  0.]]
 
 
+Reproducibility and initialization
+++++++++++++++++++++++++++++++++++
+
+CP decomposition with alternating least squares depends on its starting
+factors. To repeat a random initialization, pass the same integer
+``random_state`` to :func:`tensorly.decomposition.parafac` each time:
+
+.. code-block:: python
+
+   >>> from tensorly.decomposition import parafac
+   >>> tensor = tl.tensor(np.random.RandomState(0).random_sample((4, 3, 2)))
+   >>> first = parafac(tensor, rank=2, init='random', random_state=0)
+   >>> repeated = parafac(tensor, rank=2, init='random', random_state=0)
+   >>> np.allclose(tl.to_numpy(tl.cp_to_tensor(first)),
+   ...             tl.to_numpy(tl.cp_to_tensor(repeated)))
+   True
+
+An integer seed repeats the initialization in the same computational
+environment. A random-state object advances as it is used, so reusing that
+object can produce different initializations. Floating-point results can
+also vary across backends and hardware.
+
+A repeatable initialization can still converge to a poor fit. Try several
+initializations and select the decomposition with the smallest reconstruction
+error. For example:
+
+.. code-block:: python
+
+   >>> candidates = [
+   ...     parafac(tensor, rank=2, init='random', random_state=seed)
+   ...     for seed in range(3)
+   ... ]
+   >>> errors = [float(tl.norm(tensor - tl.cp_to_tensor(cp))) for cp in candidates]
+   >>> best = candidates[int(np.argmin(errors))]
+
+The default ``init='svd'`` is another starting point to compare with random
+initializations. Multiple starts do not guarantee a global optimum.
+
+Factor entries can differ even when decompositions reconstruct the same
+tensor. Components may be permuted, and their scaling or signs may be
+redistributed across modes while preserving each rank-one term. Compare
+reconstructed tensors and reconstruction errors first. Align components and
+account for these ambiguities before interpreting differences between factors.
+
+
 Tucker form of a tensor
 -----------------------
 
