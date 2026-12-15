@@ -19,7 +19,7 @@ TensorLy
 ========
    
 
-TensorLy is a Python library that aims at making tensor learning simple and accessible. It allows to easily perform tensor decomposition, tensor learning and tensor algebra. Its backend system allows to seamlessly perform computation with NumPy, PyTorch, JAX, TensorFlow, CuPy or Paddle, and run methods at scale on CPU or GPU.
+TensorLy is a Python library that aims at making tensor learning simple and accessible. It allows to easily perform tensor decomposition, tensor learning and tensor algebra. Its backend system allows to seamlessly perform computation with NumPy, PyTorch, JAX, CuPy or Paddle, and run methods at scale on CPU or GPU.
 
 - **Website:** https://tensorly.org
 - **Source-code:**  https://github.com/tensorly/tensorly
@@ -96,11 +96,11 @@ You can also create tensors in TT-format, Tucker, etc, see `random tensors <http
 Setting the backend
 -------------------
 
-You can change the backend to perform computation with a different framework. By default, the backend is NumPy, but you can also perform the computation using  PyTorch, TensorFlow, JAX, CuPy or Paddle (requires to have installed them first). For instance, after setting the backend to PyTorch, all the computation is done by PyTorch, and tensors can be created on GPU:
+You can change the backend to perform computation with a different framework. By default, the backend is NumPy, but you can also perform the computation using PyTorch, JAX, CuPy or Paddle (requires to have installed them first). For instance, after setting the backend to PyTorch, all the computation is done by PyTorch, and tensors can be created on GPU:
 
 .. code:: python
 
-   tl.set_backend('pytorch') # Or 'numpy', 'tensorflow', 'cupy' or 'jax'
+   tl.set_backend('pytorch') # Or 'numpy', 'jax', 'cupy' or 'paddle'
    tensor = tl.tensor(np.arange(24).reshape((3, 4, 2)), device='cuda:0')
    type(tensor) # torch.Tensor
    

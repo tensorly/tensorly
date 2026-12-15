@@ -94,6 +94,35 @@ def test_set_backend():
     assert tl.get_backend() == toplevel_backend
 
 
+def test_removed_tensorflow_backend(monkeypatch):
+    toplevel_backend = tl.get_backend()
+    assert "tensorflow" not in tl.available_backend_names
+
+    try:
+        # Selecting TensorFlow warns and falls back to NumPy
+        with pytest.warns(UserWarning, match="TensorFlow backend has been removed"):
+            tl.set_backend("tensorflow")
+        assert tl.get_backend() == "numpy"
+
+        tl.set_backend(toplevel_backend)
+        with pytest.warns(UserWarning, match="TensorFlow backend has been removed"):
+            with tl.backend_context("tensorflow"):
+                assert tl.get_backend() == "numpy"
+        assert tl.get_backend() == toplevel_backend
+
+        # Also when requested through the environment variable
+        monkeypatch.setenv(T.BackendManager._ENV_DEFAULT_VAR, "tensorflow")
+        with pytest.warns(UserWarning, match="TensorFlow backend has been removed"):
+            T.BackendManager.initialize_backend()
+        assert tl.get_backend() == "numpy"
+    finally:
+        tl.set_backend(toplevel_backend)
+
+    # Loading the module directly gives an explicit error
+    with pytest.raises(ValueError, match="TensorFlow backend has been removed"):
+        T.BackendManager.load_backend("tensorflow")
+
+
 def test_set_backend_local_threadsafe():
     pytest.importorskip("torch")
 

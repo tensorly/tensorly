@@ -8,11 +8,6 @@ from .._tt_cross import tensor_train_cross
 from ....tt_tensor import tt_to_tensor
 from tensorly.testing import assert_
 
-skip_if_backend = pytest.mark.skipif(
-    tl.get_backend() in ("tensorflow"),
-    reason=f"Operation not supported in {tl.get_backend()}",
-)
-
 
 def test_tensor_train_cross_1():
     """Test for tensor-train"""
@@ -81,7 +76,6 @@ def test_tensor_train_cross_2():
         assert r_k <= rank[k + 1], first_error_message
 
 
-@skip_if_backend
 def test_tensor_train_cross_3():
     """Test for tensor-train"""
     rng = tl.check_random_state(1234)

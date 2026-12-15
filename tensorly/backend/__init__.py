@@ -123,11 +123,22 @@ class BackendManager(types.ModuleType):
     available_backend_names = [
         "numpy",
         "pytorch",
-        "tensorflow",
         "cupy",
         "jax",
         "paddle",
     ]
+    # Backends that TensorLy used to support. Selecting one of them warns and
+    # falls back to the default backend instead of failing on a missing module.
+    _removed_backends = {
+        "tensorflow": (
+            "The TensorFlow backend has been removed from TensorLy: TensorFlow is "
+            "now in maintenance mode and is no longer supported. "
+            "Falling back to the 'numpy' backend. "
+            "Please use one of the supported backends instead: 'pytorch' or 'jax' "
+            "(for automatic differentiation and GPU support), 'cupy' (for GPU), "
+            "'paddle', or 'numpy' (the default)."
+        ),
+    }
     _default_backend = "numpy"
     _loaded_backends = dict()
     _backend = None
@@ -245,7 +256,7 @@ class BackendManager(types.ModuleType):
 
         Parameters
         ----------
-        backend : {'numpy', 'pytorch', 'tensorflow', 'cupy', 'paddle'}
+        backend : {'numpy', 'pytorch', 'jax', 'cupy', 'paddle'}
             The name of the backend to use. TensorLy's own default backend is
             'numpy', or ``TENSORLY_BACKEND`` if set.
         local_threadsafe : bool, optional
@@ -280,6 +291,7 @@ class BackendManager(types.ModuleType):
         2) sets the backend to the retrieved backend name
         """
         backend_name = os.environ.get(cls._ENV_DEFAULT_VAR, cls._default_backend)
+        backend_name = cls._replace_removed_backend(backend_name, stacklevel=2)
         if backend_name not in cls.available_backend_names:
             msg = (
                 f"{cls._ENV_DEFAULT_VAR} should be one of {''.join(map(repr, cls.available_backend_names))}"
@@ -290,6 +302,32 @@ class BackendManager(types.ModuleType):
 
         cls._default_backend = backend_name
         cls.set_backend(backend_name)
+
+    @classmethod
+    def _replace_removed_backend(cls, backend_name, stacklevel=2):
+        """Warn about, and substitute, a backend that is no longer supported
+
+        Parameters
+        ----------
+        backend_name : str
+            name of the requested backend
+        stacklevel : int, default is 2
+            stack level of the warning, relative to the caller of this method
+
+        Returns
+        -------
+        backend_name : str
+            `backend_name` itself if it is not a removed backend,
+            otherwise 'numpy'
+        """
+        if backend_name in cls._removed_backends:
+            warnings.warn(
+                cls._removed_backends[backend_name],
+                UserWarning,
+                stacklevel=stacklevel + 1,
+            )
+            return "numpy"
+        return backend_name
 
     @classmethod
     def load_backend(cls, backend_name):
@@ -307,6 +345,8 @@ class BackendManager(types.ModuleType):
             If `backend_name` does not correspond to one listed
                 in `_KNOWN_BACKEND`
         """
+        if backend_name in cls._removed_backends:
+            raise ValueError(cls._removed_backends[backend_name])
         if backend_name not in cls.available_backend_names:
             msg = f"Unknown backend name {backend_name!r}, known backends are {cls.available_backend_names}"
             raise ValueError(msg)
@@ -332,6 +372,7 @@ class BackendManager(types.ModuleType):
         """
         if not isinstance(backend, cls._backend_base_class):
             # Backend is a string
+            backend = cls._replace_removed_backend(backend, stacklevel=3)
             if backend not in cls._loaded_backends:
                 backend = cls.load_backend(backend)
             else:

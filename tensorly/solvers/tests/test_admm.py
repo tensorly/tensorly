@@ -6,13 +6,8 @@ from tensorly.testing import assert_, assert_array_equal, assert_array_almost_eq
 from tensorly import tensor_to_vec, truncated_svd
 import pytest
 
+
 # Author: Jean Kossaifi
-skip_tensorflow = pytest.mark.skipif(
-    (tl.get_backend() == "tensorflow"),
-    reason=f"Indexing with list not supported in TensorFlow",
-)
-
-
 def test_admm():
     """Test for admm operator. A linear system Ax=b with known A, b and known ground truth x is solved with ADMM, which outputs an estimate x_admm. This test checks if x_admm is almost the true x."""
     a = tl.tensor(np.random.rand(20, 10))

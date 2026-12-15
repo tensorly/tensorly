@@ -10,13 +10,8 @@ from tensorly.testing import assert_, assert_array_equal, assert_array_almost_eq
 from tensorly import tensor_to_vec, truncated_svd
 import pytest
 
+
 # Author: Jean Kossaifi
-skip_tensorflow = pytest.mark.skipif(
-    (tl.get_backend() == "tensorflow"),
-    reason=f"Indexing with list not supported in TensorFlow",
-)
-
-
 def test_hals_nnls():
     """Test for hals_nnls operator. A linear system is Ax=b with known A, b and ground truth x is solved using HALS NNLS.
     We test that the estimated x_hals is almost equal to the ground truth x."""
@@ -41,7 +36,6 @@ def test_fista():
     assert_array_almost_equal(true_res, x_fista, decimal=2)
 
 
-@skip_tensorflow
 def test_active_set_nnls():
     """Test for active_set_nnls operator. A linear system is Ax=b with known A, b and ground truth x is solved using Active Set.
     We test that the estimated x_as is almost equal to the ground truth x"""
