@@ -264,7 +264,7 @@ def proximal_operator(
     if constraint is None:
         return tensor
     elif constraint == "non_negative":
-        return tl.clip(tensor, 0, tl.max(tensor))
+        return tl.clip(tensor, a_min=0)
     elif constraint == "l1_reg":
         return soft_thresholding(tensor, parameter)
     elif constraint == "group_lasso":

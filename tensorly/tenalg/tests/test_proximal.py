@@ -15,6 +15,7 @@ from tensorly.tenalg.proximal import (
     unimodality_prox,
     l2_prox,
     l2_square_prox,
+    proximal_operator,
 )
 from tensorly.testing import (
     assert_,
@@ -191,6 +192,18 @@ def test_l2_prox():
     res = l2_prox(tensor, 3)
     true_res = tl.tensor([1.0, 2.0, 2.0])
     assert_array_almost_equal(true_res, res)
+
+
+def test_non_negative_prox():
+    """The non-negative constraint projects on the non-negative orthant,
+    including when every entry is negative"""
+    tensor = tl.tensor([[-1.0, 2.0], [3.0, -4.0]])
+    res = proximal_operator(tensor, non_negative=True)
+    assert_array_almost_equal(res, tl.tensor([[0.0, 2.0], [3.0, 0.0]]))
+
+    tensor = tl.tensor([[-1.0, -2.0], [-3.0, -0.5]])
+    res = proximal_operator(tensor, non_negative=True)
+    assert_array_almost_equal(res, tl.zeros((2, 2)))
 
 
 def test_group_lasso_prox():
