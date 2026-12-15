@@ -694,8 +694,10 @@ def test_parafac_svd_init_rank_above_unfolding_columns():
     """SVD init pads the factors when an unfolding has fewer columns than the rank"""
     tensor = tl.tensor(np.arange(20, dtype=float).reshape(5, 2, 2))
 
+    # The ALS update is singular for these ranks, so whether the solver raises
+    # depends on the random padding: fix the seed (see #757)
     for rank in (5, 6):
         for func in (parafac, non_negative_parafac):
-            out = func(tensor, rank=rank, init="svd", n_iter_max=2)
+            out = func(tensor, rank=rank, init="svd", n_iter_max=2, random_state=2)
             shapes = [tuple(tl.shape(f)) for f in out.factors]
             assert shapes == [(5, rank), (2, rank), (2, rank)]
