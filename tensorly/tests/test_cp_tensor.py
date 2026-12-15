@@ -61,17 +61,13 @@ def test_cp_normalize():
     assert_array_almost_equal(cp_to_tensor((weights, factors)), cp_to_tensor(cp_tensor))
 
 
-def test_cptensor_normalize_inplace():
-    """CPTensor.normalize must honour `inplace` and return the tensor.
+@pytest.fixture
+def normalization_cp_tensor():
+    return random_cp((3, 4, 5), rank=4, random_state=0)
 
-    It used to ignore the flag, always mutating the caller, and returned
-    None in both cases.
-    """
-    shape = (3, 4, 5)
-    rank = 4
 
-    # inplace=False must leave the caller alone and hand back a normalized copy
-    cp_tensor = random_cp(shape, rank)
+def test_cptensor_normalize_copy(normalization_cp_tensor):
+    cp_tensor = normalization_cp_tensor
     original = cp_to_tensor(cp_tensor)
     original_factors = [tl.copy(f) for f in cp_tensor.factors]
 
@@ -81,18 +77,19 @@ def test_cptensor_normalize_inplace():
     for before, after in zip(original_factors, cp_tensor.factors):
         assert_array_almost_equal(before, after)
     for f in normalized.factors:
-        assert_array_almost_equal(tl.norm(f, axis=0), tl.ones(rank))
+        assert_array_almost_equal(tl.norm(f, axis=0), tl.ones(cp_tensor.rank))
     assert_array_almost_equal(cp_to_tensor(normalized), original)
 
-    # inplace=True must normalize in place and return the tensor itself
-    cp_tensor = random_cp(shape, rank)
+
+def test_cptensor_normalize_inplace(normalization_cp_tensor):
+    cp_tensor = normalization_cp_tensor
     original = cp_to_tensor(cp_tensor)
 
     returned = cp_tensor.normalize(inplace=True)
 
     assert_(returned is cp_tensor)
     for f in cp_tensor.factors:
-        assert_array_almost_equal(tl.norm(f, axis=0), tl.ones(rank))
+        assert_array_almost_equal(tl.norm(f, axis=0), tl.ones(cp_tensor.rank))
     assert_array_almost_equal(cp_to_tensor(cp_tensor), original)
 
 
