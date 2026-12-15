@@ -91,3 +91,24 @@ def test_tensor_ring_last_mode_full_rank_reconstruction():
 
     assert result.rank == (1, 4, 6, 1)
     assert_array_almost_equal(result.to_tensor(), tensor, decimal=5)
+
+
+def test_tensor_ring_class_passes_arguments(monkeypatch):
+    """The TensorRing class forwards all its arguments to tensor_ring."""
+    assert_class_wrapper_correctly_passes_arguments(
+        monkeypatch, tensor_ring, TensorRing, ignore_args={}, rank=3
+    )
+
+
+def test_tensor_ring_class_random_state():
+    """TensorRing and tensor_ring agree when given the same random_state."""
+    shape = (6, 7, 8, 9)
+    rank = (1, 2, 3, 2, 1)
+    tensor = tl.tensor(tl.check_random_state(0).random_sample(shape))
+
+    class_result = TensorRing(rank, svd="randomized_svd", random_state=0).fit_transform(
+        tensor
+    )
+    func_result = tensor_ring(tensor, rank, svd="randomized_svd", random_state=0)
+
+    assert_array_almost_equal(class_result.to_tensor(), func_result.to_tensor())
