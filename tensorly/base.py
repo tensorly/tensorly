@@ -1,3 +1,4 @@
+import warnings
 from math import prod
 from . import backend as tl
 
@@ -150,13 +151,23 @@ def partial_fold(unfolded, mode, shape, skip_begin=1, skip_end=0):
     skip_begin : int, optional, default is 1
         number of dimensions to leave untouched at the beginning
     skip_end : int, optional
-        number of dimensions to leave untouched at the end
+        deprecated and ignored: the dimensions left untouched at the end are
+        already part of ``shape``. Passing a non-zero value raises a
+        DeprecationWarning; the argument will be removed in a future version.
 
     Returns
     -------
     ndarray
         partially re-folded tensor
     """
+    if skip_end:
+        warnings.warn(
+            "The skip_end argument of partial_fold has no effect, since the "
+            "skipped dimensions are already included in shape. It is deprecated "
+            "and will be removed in a future version of TensorLy.",
+            DeprecationWarning,
+            stacklevel=2,
+        )
     transposed_shape = list(shape)
     mode_dim = transposed_shape.pop(skip_begin + mode)
     transposed_shape.insert(skip_begin, mode_dim)
@@ -201,7 +212,9 @@ def partial_vec_to_tensor(matrix, shape, skip_begin=1, skip_end=0):
     skip_begin : int, optional, default is 1
         number of dimensions to leave untouched at the beginning
     skip_end : int, optional
-        number of dimensions to leave untouched at the end
+        deprecated and ignored: the dimensions left untouched at the end are
+        already part of ``shape``. Passing a non-zero value raises a
+        DeprecationWarning; the argument will be removed in a future version.
 
     Returns
     -------

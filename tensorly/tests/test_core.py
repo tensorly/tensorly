@@ -277,9 +277,7 @@ def test_partial_fold():
     for i in [0, 1]:
         for mode in range(len(shape) - 1):
             unfolded = partial_unfold(X, mode=mode, skip_begin=i, skip_end=(1 - i))
-            refolded = partial_fold(
-                unfolded, mode=mode, shape=shape, skip_begin=i, skip_end=(1 - i)
-            )
+            refolded = partial_fold(unfolded, mode=mode, shape=shape, skip_begin=i)
             assert_array_equal(refolded, X)
 
     # Test for raveled_tensor=True
@@ -288,9 +286,7 @@ def test_partial_fold():
             unfolded = partial_unfold(
                 X, mode=mode, skip_begin=i, skip_end=(1 - i), ravel_tensors=True
             )
-            refolded = partial_fold(
-                unfolded, mode=mode, shape=shape, skip_begin=i, skip_end=(1 - i)
-            )
+            refolded = partial_fold(unfolded, mode=mode, shape=shape, skip_begin=i)
             assert_array_equal(refolded, X)
 
 
@@ -323,7 +319,7 @@ def test_partial_tensor_to_vec():
     tensor = T.randn((2, 3, 4, 5))
     TT = partial_tensor_to_vec(tensor, skip_begin=0, skip_end=2)
     assert T.shape(TT) == (6, 4, 5)
-    rec = partial_vec_to_tensor(TT, T.shape(tensor), skip_begin=0, skip_end=2)
+    rec = partial_vec_to_tensor(TT, T.shape(tensor), skip_begin=0)
     assert T.shape(rec) == T.shape(tensor)
 
 
@@ -421,7 +417,7 @@ def test_partial_vec_to_tensor():
     X = T.tensor(np.random.random(shape))
     for i in [0, 1]:
         vec = partial_tensor_to_vec(X, skip_begin=i, skip_end=(1 - i))
-        ten = partial_vec_to_tensor(vec, shape=shape, skip_begin=i, skip_end=(1 - i))
+        ten = partial_vec_to_tensor(vec, shape=shape, skip_begin=i)
         assert_array_equal(X, ten)
 
 
