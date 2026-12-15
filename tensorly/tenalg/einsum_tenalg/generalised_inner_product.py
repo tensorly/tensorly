@@ -18,7 +18,8 @@ def inner(tensor1, tensor2, n_modes=None):
         * if None, the traditional inner product is returned (i.e. a float)
         * otherwise, the product between the `n_modes` last modes of `tensor1`
             and the `n_modes` first modes of `tensor2` is returned.
-            The resulting tensor's order is `ndim(tensor1) - n_modes`.
+            The result has order `ndim(tensor1) + ndim(tensor2) - 2 * n_modes`.
+            For zero common modes this is the outer product.
 
     Returns
     -------
