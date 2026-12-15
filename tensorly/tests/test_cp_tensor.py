@@ -569,6 +569,30 @@ def test_cp_flip_sign_zero_summary(mode, with_weights, custom_summary):
             assert_(tl.all(tl.mean(factor, axis=0) >= 0))
 
 
+@pytest.mark.parametrize("mode", [0, 1, 2])
+@pytest.mark.parametrize("with_weights", [False, True])
+@pytest.mark.parametrize("mixed", [False, True])
+def test_cp_flip_sign_vector_factors(mode, with_weights, mixed):
+    factors = [
+        tl.tensor([1.0, -2.0]),
+        tl.tensor([3.0, 4.0, -5.0]),
+        tl.tensor([-1.0, -3.0]),
+    ]
+    if mixed:
+        factors[0] = tl.reshape(factors[0], (-1, 1))
+    weights = tl.tensor([-2.0]) if with_weights else None
+    cp = (weights, factors)
+    expected = cp_to_tensor(cp)
+    result = cp_flip_sign(cp, mode=mode)
+    assert_array_almost_equal(cp_to_tensor(result), expected)
+    for factor, result_factor in zip(factors, result.factors):
+        assert_equal(tl.shape(result_factor), tl.shape(factor))
+    assert_(tl.all(result.weights >= 0))
+    for i, factor in enumerate(result.factors):
+        if i != mode:
+            assert_(tl.mean(factor) > 0)
+
+
 @pytest.mark.parametrize("copy", [False, True])
 @pytest.mark.parametrize("mode", [0, -1])
 @pytest.mark.parametrize("weighted", [False, True])
