@@ -393,10 +393,10 @@ def svd_interface(
         Whether to resolve the sign indeterminacy of SVD.
     u_based_flip_sign : bool, optional, default is True
         Whether the sign indeterminacy should be resolved using U (vs. V).
-    non_negative : bool, optional, default is False
-        Whether to make the SVD results non-negative.
-    nn_type : str, default is 'nndsvd'
-        Algorithm to use for converting U to be non-negative.
+    non_negative : bool or {'nndsvd', 'nndsvda'}, optional, default is None
+        Whether to make the SVD results non-negative, and which algorithm to use to
+        do so. ``True`` selects ``'nndsvda'``; ``None`` and ``False`` leave the
+        results unchanged. See ``make_svd_non_negative``.
     mask : tensor, default is None.
         Array of booleans with the same shape as ``matrix``. Should be 0 where
         the values are missing and 1 everywhere else. None if nothing is missing.
