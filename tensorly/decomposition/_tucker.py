@@ -130,8 +130,11 @@ def initialize_tucker(
                 "with `factors` an iterable of factor matrices."
             )
         core, factors = init
+        # New list, so that updating the factors does not modify the caller's init
+        factors = list(factors)
     elif isinstance(init, TuckerTensor):
         core, factors = init
+        factors = list(factors)
     elif _is_tucker_factors_init(init):
         factors = list(init)
         if len(factors) != len(modes):
