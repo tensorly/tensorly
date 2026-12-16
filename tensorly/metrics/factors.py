@@ -41,26 +41,25 @@ def congruence_coefficient(matrix1, matrix2, absolute_value=True):
     # Check if matrix1 and matrix2 are lists of the same length
     if len(matrix1) != len(matrix2):
         raise ValueError("Input lists of matrices must have the same length")
-    all_congruences_list = []
     # Check if all matrices have the same number of columns
     columns = [T.shape(m)[1] for m in matrix1] + [T.shape(m)[1] for m in matrix2]
     if len(np.unique(columns)) > 1:
         raise ValueError("All matrices must have the same number of columns")
+    all_congruences = 1
     for mat1, mat2 in zip(matrix1, matrix2):
         if T.shape(mat1)[0] != T.shape(mat2)[0]:
             raise ValueError("Pairs of matrices must have the same number of rows")
         # Check if any norm is exactly zero to avoid singularity
-        if T.any(T.norm(mat1, axis=0) == 0) or T.any(T.norm(mat2, axis=0) == 0):
+        norms1 = T.norm(mat1, axis=0)
+        norms2 = T.norm(mat2, axis=0)
+        if T.any(norms1 == 0) or T.any(norms2 == 0):
             raise ValueError("Columns of all matrices should have nonzero l2 norm")
-        mat1 = mat1 / T.norm(mat1, axis=0)
-        mat2 = mat2 / T.norm(mat2, axis=0)
-        all_congruences_list.append(T.dot(T.transpose(T.conj(mat1)), mat2))
+        mat1 = mat1 / norms1
+        mat2 = mat2 / norms2
+        congruence = T.dot(T.transpose(T.conj(mat1)), mat2)
         if absolute_value:
-            all_congruences_list[-1] = T.abs(all_congruences_list[-1])
-        all_congruences_list[-1] = T.to_numpy(all_congruences_list[-1])
-    all_congruences = 1
-    for congruence in all_congruences_list:
-        all_congruences *= congruence
+            congruence = T.abs(congruence)
+        all_congruences *= T.to_numpy(congruence)
     row_ind, col_ind = linear_sum_assignment(
         -all_congruences
     )  # Use -corr because scipy didn't doesn't support maximising prior to v1.4
