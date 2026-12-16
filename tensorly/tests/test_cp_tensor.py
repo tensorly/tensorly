@@ -61,6 +61,42 @@ def test_cp_normalize():
     assert_array_almost_equal(cp_to_tensor((weights, factors)), cp_to_tensor(cp_tensor))
 
 
+@pytest.mark.parametrize(
+    "weights, first_factor, second_factor, expected_norms",
+    [
+        ([-3.0], [2.0, 1.0], [1.0, -2.0, 3.0], [1.0, 1.0]),
+        (None, [[2.0], [1.0]], [1.0, -2.0, 3.0], [1.0, 1.0]),
+        ([3.0], [2.0, 1.0], [[1.0], [-2.0], [3.0]], [1.0, 1.0]),
+        (None, [0.0, 0.0], [1.0, -2.0, 3.0], [0.0, 1.0]),
+    ],
+)
+def test_cp_normalize_rank_one_vector_factors(
+    weights, first_factor, second_factor, expected_norms
+):
+    weights = None if weights is None else tl.tensor(weights)
+    factors = [tl.tensor(first_factor), tl.tensor(second_factor)]
+    cp = CPTensor((weights, factors))
+    expected = cp_to_tensor(cp)
+
+    result = cp.normalize(inplace=False)
+
+    assert result is not cp
+
+    assert result.rank == 1
+    assert result.shape == (2, 3)
+    assert_equal(tl.shape(result.factors[0]), (2, 1))
+    assert_equal(tl.shape(result.factors[1]), (3, 1))
+    for factor, norm in zip(result.factors, expected_norms):
+        assert_allclose(tl.norm(factor, axis=0), tl.tensor([norm]), atol=1e-6)
+    assert_allclose(cp_to_tensor(result), expected, atol=1e-6)
+    assert_array_equal(cp.factors[0], tl.tensor(first_factor))
+    assert_array_equal(cp.factors[1], tl.tensor(second_factor))
+    assert_allclose(cp_to_tensor(cp), expected, atol=1e-6)
+
+    assert cp.normalize(inplace=True) is cp
+    assert_allclose(cp_to_tensor(cp), expected, atol=1e-6)
+
+
 def test_cptensor_normalize_inplace():
     """CPTensor.normalize must honour `inplace` and return the tensor.
 
