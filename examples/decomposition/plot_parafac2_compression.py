@@ -80,6 +80,7 @@ for i in range(n_inits):
         return_errors=True,
     )
     if errs[-1] < lowest_error:
+        lowest_error = errs[-1]
         pf2_full, errs_full = pf2, errs
 t2 = monotonic()
 print(
@@ -115,6 +116,7 @@ for i in range(n_inits):
         return_errors=True,
     )
     if errs[-1] < lowest_error:
+        lowest_error = errs[-1]
         pf2_compressed, errs_compressed = pf2, errs
 pf2_decompressed = preprocessing.svd_decompress_parafac2_tensor(
     pf2_compressed, loadings
@@ -153,6 +155,7 @@ for i in range(n_inits):
         return_errors=True,
     )
     if errs[-1] < lowest_error:
+        lowest_error = errs[-1]
         pf2_compressed_lossy, errs_compressed_lossy = pf2, errs
 pf2_decompressed_lossy = preprocessing.svd_decompress_parafac2_tensor(
     pf2_compressed_lossy, loadings
@@ -204,6 +207,7 @@ for i in range(n_inits):
         return_errors=True,
     )
     if errs[-1] < lowest_error:
+        lowest_error = errs[-1]
         pf2_full, errs_full = pf2, errs
 t2 = monotonic()
 print(
@@ -232,6 +236,7 @@ for i in range(n_inits):
         return_errors=True,
     )
     if errs[-1] < lowest_error:
+        lowest_error = errs[-1]
         pf2_compressed, errs_compressed = pf2, errs
 pf2_decompressed = preprocessing.svd_decompress_parafac2_tensor(
     pf2_compressed, loadings
@@ -271,6 +276,7 @@ for i in range(n_inits):
         return_errors=True,
     )
     if errs[-1] < lowest_error:
+        lowest_error = errs[-1]
         pf2_compressed_lossy, errs_compressed_lossy = pf2, errs
 pf2_decompressed_lossy = preprocessing.svd_decompress_parafac2_tensor(
     pf2_compressed_lossy, loadings
