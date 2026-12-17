@@ -121,3 +121,14 @@ def test_batched_tensordot_axis_order(
     assert_array_almost_equal(actual, expected)
     assert_array_equal(tensor1, values1)
     assert_array_equal(tensor2, values2)
+
+
+@pytest.mark.parametrize("batch, contracted", [(2, 0), (0, 4)])
+def test_batched_tensordot_empty_dimensions(batch, contracted):
+    left = tl.zeros((batch, 2, contracted))
+    right = tl.zeros((batch, contracted, 3))
+
+    result = tensordot(left, right, modes=(2, 1), batched_modes=(0, 0))
+
+    assert_equal(tl.shape(result), (batch, 2, 3))
+    assert_array_equal(result, np.zeros((batch, 2, 3)))
