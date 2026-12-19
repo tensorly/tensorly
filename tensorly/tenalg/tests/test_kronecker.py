@@ -108,3 +108,8 @@ def test_kronecker():
     res_1 = kronecker(U, skip_matrix=0)
     res_2 = kronecker(U[1:])
     assert_array_equal(res_1, res_2)
+
+    # A negative index counts from the end, as in Python
+    res_1 = kronecker(U, skip_matrix=-1)
+    res_2 = kronecker(U[:-1])
+    assert_array_equal(res_1, res_2)

@@ -135,6 +135,11 @@ def test_khatri_rao():
     res_2 = khatri_rao(U[1:])
     assert_array_equal(res_1, res_2)
 
+    # A negative index counts from the end, as in Python
+    res_1 = khatri_rao(U, skip_matrix=-1)
+    res_2 = khatri_rao(U[:-1])
+    assert_array_equal(res_1, res_2)
+
     # Test with one matrix only: khatri-rao of one matrix = that matrix
     assert_array_equal(khatri_rao([U[0]]), U[0])
 

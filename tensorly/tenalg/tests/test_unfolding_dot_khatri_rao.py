@@ -29,3 +29,8 @@ def test_unfolding_dot_khatri_rao():
         # Efficient sparse-safe version
         res = unfolding_dot_khatri_rao(tensor, (weights, factors), mode)
         assert_array_almost_equal(true_res, res, decimal=3)
+
+    # A negative mode counts from the end, as in unfold
+    res = unfolding_dot_khatri_rao(tensor, (weights, factors), -1)
+    true_res = unfolding_dot_khatri_rao(tensor, (weights, factors), tl.ndim(tensor) - 1)
+    assert_array_almost_equal(true_res, res)
