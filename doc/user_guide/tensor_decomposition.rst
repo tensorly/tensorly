@@ -24,7 +24,7 @@ First, let's create a second order tensor that is zero everywhere except in a sw
                 
    >>> import numpy as np
    >>> import tensorly as tl
-   >>> tensor = tl.tensor([[ 0.,  0.,  0.,  0.,  0.,  0.,  0.,  0.,  0.,  0.,  0.,  0.],
+   >>> matrix = tl.tensor([[ 0.,  0.,  0.,  0.,  0.,  0.,  0.,  0.,  0.,  0.,  0.,  0.],
                            [ 0.,  0.,  0.,  0.,  1.,  1.,  1.,  1.,  0.,  0.,  0.,  0.],
                            [ 0.,  0.,  0.,  0.,  1.,  1.,  1.,  1.,  0.,  0.,  0.,  0.],
                            [ 0.,  0.,  0.,  0.,  1.,  1.,  1.,  1.,  0.,  0.,  0.,  0.],
@@ -38,26 +38,23 @@ First, let's create a second order tensor that is zero everywhere except in a sw
                            [ 0.,  0.,  0.,  0.,  0.,  0.,  0.,  0.,  0.,  0.,  0.,  0.]])
 
 
-We will now apply a rank-2 CANDECOMP-PARAFAC (:func:`tensorly.decomposition.parafac`) decomposition on `tensor`
-to decompose this into a cp tensor.
-
-A Parafac decompositions expresses the tensor as a cp tensor that can be represented as a list of factors (matrices).
-The :func:`parafac` function therefore returns a list of factors.
+For a rank-2 CP decomposition of this matrix, :func:`tensorly.decomposition.parafac`
+returns a CP tensor that we can unpack into weights and a list of factor matrices.
 
 .. code::
 
    >>> from tensorly.decomposition import parafac
-   >>> factors = parafac(tensor, rank=2)
+   >>> weights, factors = parafac(matrix, rank=2)
    >>> len(factors)
    2
    >>> [f.shape for f in factors]
    [(12, 2), (12, 2)]
 
-From this **cp tensor** (presented as a list of matrices) you can reconstruct a full tensor:
+Pass the weights and factors together to reconstruct the matrix:
 
 .. code::
 
-   >>> print(tl.cp_to_tensor(factors))
+   >>> print(tl.cp_to_tensor((weights, factors)))
    [[ 0.  0.  0.  0.  0.  0.  0.  0.  0.  0.  0.  0.]
     [ 0.  0.  0.  0.  1.  1.  1.  1.  0.  0.  0.  0.]
     [ 0.  0.  0.  0.  1.  1.  1.  1.  0.  0.  0.  0.]
@@ -85,26 +82,25 @@ Tucker decomposition
 
 Tucker (classical and non-negative) are available in TensorLy (:func:`tensorly.decomposition.tucker` and :func:`tensorly.decomposition.non_negative_tucker`).
 
-Using the same tensor as previously, we will perform a rank [2, 3]-decomposition of `tensor`:
+The same matrix has rank 2, so we can use a Tucker rank of 2 in each mode:
 
 .. code::
 
    >>> from tensorly.decomposition import tucker
-   >>> core, factors = tucker(tensor, rank=[2, 3])
-   # The core is a smaller tensor of size (2, 3):
+   >>> core, factors = tucker(matrix, rank=[2, 2])
    >>> core.shape
-   (2, 3)
+   (2, 2)
    >>> len(factors)
    2
    >>> [f.shape for f in factors]
-   [(12, 2), (12, 3)]
+   [(12, 2), (12, 2)]
 
 As before, we can reconstruct a full tensor from our Tucker decomposition:
 
 .. code:: python
    
    >>> from tensorly import tucker_to_tensor
-   >>> print(tucker_to_tensor(core, factors)
+   >>> print(tucker_to_tensor((core, factors)))
    [[  0.000e+00   0.000e+00   0.000e+00   0.000e+00   0.000e+00   0.000e+00   0.000e+00   0.000e+00   0.000e+00   0.000e+00   0.000e+00   0.000e+00]
     [ -7.340e-17   2.617e-16   1.914e-16   2.475e-16   1.000e+00   1.000e+00   1.000e+00   1.000e+00   2.475e-16   2.475e-16   2.475e-16   0.000e+00]
     [ -7.340e-17   2.617e-16   1.914e-16   2.475e-16   1.000e+00   1.000e+00   1.000e+00   1.000e+00   2.475e-16   2.475e-16   2.475e-16   0.000e+00]
@@ -137,36 +133,27 @@ The advantage of the TT/tensor-train decomposition is that both of its number of
 Implementations
 +++++++++++++++
 
-Two versions tensor train decompositions are available in TensorLy: and SVD-based decomposition method (:func:`tensorly.decomposition.tensor_train` and a cross approximation-based method :func:`tensorly.contrib.tensor_train_cross`).
+TensorLy provides an SVD-based method (:func:`tensorly.decomposition.tensor_train`)
+and a cross approximation method (:func:`tensorly.contrib.decomposition.tensor_train_cross`).
 
-Using the same tensor as previously, we will perform a rank [1,2,1]-decomposition of the shape (12,12) `tensor` meaning the first core has shape (1,12,2) and the second has (2,12,1).:
+For the same matrix, a tensor train with ranks [1, 2, 1] has two cores:
 
 .. code::
 
-   >>> from tensorly.decomposition import matrix_product_state
-   >>> factors = matrix_product_state(tensor, rank=[1,2,1])
+   >>> from tensorly.decomposition import tensor_train
+   >>> factors = tensor_train(matrix, rank=[1, 2, 1])
    >>> len(factors)
    2
    >>> [f.shape for f in factors]
    [(1, 12, 2), (2, 12, 1)]
 
-As before, we can reconstruct a full tensor from our Tensor-train  decomposition:
+We can check that the two cores reconstruct the original matrix:
 
 .. code:: python
 
    >>> from tensorly import tt_to_tensor
-   >>> print(np.round(tt_to_tensor(factors), decimals=10))
- [ 0.  0.  0.  0.  1.  1.  1.  1.  0.  0.  0.  0.]
- [ 0.  0.  0.  0.  1.  1.  1.  1.  0.  0.  0.  0.]
- [ 0.  0.  0.  0.  1.  1.  1.  1.  0.  0.  0.  0.]
- [-0.  1.  1.  1.  1.  1.  1.  1.  1.  1.  1. -0.]
- [-0.  1.  1.  1.  1.  1.  1.  1.  1.  1.  1. -0.]
- [-0.  1.  1.  1.  1.  1.  1.  1.  1.  1.  1. -0.]
- [-0.  1.  1.  1.  1.  1.  1.  1.  1.  1.  1. -0.]
- [ 0.  0.  0.  0.  1.  1.  1.  1.  0.  0.  0.  0.]
- [ 0.  0.  0.  0.  1.  1.  1.  1.  0.  0.  0.  0.]
- [ 0.  0.  0.  0.  1.  1.  1.  1.  0.  0.  0.  0.]
- [ 0.  0.  0.  0.  0.  0.  0.  0.  0.  0.  0.  0.]]
+   >>> np.allclose(tl.to_numpy(tt_to_tensor(factors)), tl.to_numpy(matrix))
+   True
 
 Note that for the matrix case, TT/tensor-train decomposition is equivalent to a the singular value decomposition. This matrix is rank 2, so it can be fully recovered with a rank-2 decomposition.
 
