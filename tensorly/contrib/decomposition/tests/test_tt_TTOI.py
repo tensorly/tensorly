@@ -8,7 +8,11 @@ import numpy as np
 import tensorly as tl
 from tensorly import random
 from tensorly.tt_tensor import tt_to_tensor
-from tensorly.testing import assert_, assert_class_wrapper_correctly_passes_arguments
+from tensorly.testing import (
+    assert_,
+    assert_array_almost_equal,
+    assert_class_wrapper_correctly_passes_arguments,
+)
 from tensorly.contrib.decomposition.tt_TTOI import tensor_train_OI, TensorTrain_OI
 
 
@@ -49,6 +53,19 @@ def test_TTOI(monkeypatch):
         for full_tensor in full_tensor_list:
             rel_error = tl.norm(full_tensor - true_tensor, 2) / tl.norm(true_tensor, 2)
             assert_(tl.to_numpy(rel_error) < tol)
+
+    # without the trajectory, the output of the last iteration is returned
+    tensor = tl.tensor(rng.random_sample((5, 6, 7)))
+    for n_iter in range(1, 5):
+        _, full_tensors, _ = tensor_train_OI(
+            tensor, (1, 3, 3, 1), n_iter=n_iter, trajectory=True
+        )
+        assert_(len(full_tensors) == n_iter)
+        for return_errors in [True, False]:
+            full_tensor = tensor_train_OI(
+                tensor, (1, 3, 3, 1), n_iter=n_iter, return_errors=return_errors
+            )[1]
+            assert_array_almost_equal(full_tensor, full_tensors[-1])
 
     assert_class_wrapper_correctly_passes_arguments(
         monkeypatch, tensor_train_OI, TensorTrain_OI, ignore_args={}, rank=rank

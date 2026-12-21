@@ -56,10 +56,10 @@ def tensor_train_OI(data_tensor, rank, n_iter=2, trajectory=False, return_errors
     n_iter : int
         the number of iterations
     trajectory : bool, optional, default is False
-        if True, the output of each iteration of TTOI is returned: 2*n_iter outputs
+        if True, the output of each iteration of TTOI is returned: n_iter outputs
         otherwise, only the output of the last iteration is returned
     return_errors : bool, optional, default is True
-        if True, the approximation/reconstruction error of each iteration of TTOI is returned: 2*n_iter outputs
+        if True, the approximation/reconstruction error of each iteration of TTOI is returned: n_iter outputs
 
     Returns
     -------
@@ -151,7 +151,8 @@ def tensor_train_OI(data_tensor, rank, n_iter=2, trajectory=False, return_errors
                 R_tmp_l, [left_singular_vectors[n_dim - 2]], left_to_right=True
             )
         )
-        if trajectory or return_errors:
+        is_last = 2 * iteration + 1 == n_iter
+        if trajectory or return_errors or is_last:
             factors_list_tmp = []
             for mode in range(n_dim - 1):
                 factors_list_tmp.append(left_singular_vectors[mode])
@@ -162,14 +163,12 @@ def tensor_train_OI(data_tensor, rank, n_iter=2, trajectory=False, return_errors
             if trajectory:
                 factors.append(factors_list_tmp)
                 full_tensor.append(full_tensor_tmp)
-            elif (
-                iteration == np.ceil(n_iter / 2) - 1
-                and np.ceil(n_iter / 2) * 2 > n_iter
-            ):
+            elif is_last:
                 factors = factors_list_tmp
                 full_tensor = full_tensor_tmp
 
-        if np.ceil(n_iter / 2) * 2 == n_iter:
+        if 2 * iteration + 2 <= n_iter:
+            is_last = 2 * iteration + 2 == n_iter
             # perform backward update
             # initialize right_singular_vectors: right_singular_vectors will be a list of estimated right singular spaces at the current or previous iteration
             right_singular_vectors = []
@@ -216,7 +215,7 @@ def tensor_train_OI(data_tensor, rank, n_iter=2, trajectory=False, return_errors
             Residual_right = sequential_prod(
                 data_tensor_extended, right_singular_vectors, left_to_right=False
             )
-            if trajectory or return_errors or iteration == np.ceil(n_iter / 2) - 1:
+            if trajectory or return_errors or is_last:
                 factors_list_tmp = []
                 factors_list_tmp.append(Residual_right)
                 for mode in range(n_dim - 1):
@@ -229,7 +228,7 @@ def tensor_train_OI(data_tensor, rank, n_iter=2, trajectory=False, return_errors
                 if trajectory:
                     factors.append(factors_list_tmp)
                     full_tensor.append(full_tensor_tmp)
-                elif iteration == n_iter - 1:
+                elif is_last:
                     factors = factors_list_tmp
                     full_tensor = full_tensor_tmp
 
