@@ -250,6 +250,10 @@ class _BroThesisLineSearch:
         self.acc_pow = acc_pow  # Extrapolate to the iteration^(1/acc_pow) ahead
         self.max_fail = max_fail  # Increase acc_pow with one after max_fail failure
         self.acc_fail = 0  # How many times acceleration have failed
+        if nn_modes is None:
+            nn_modes = ()
+        elif isinstance(nn_modes, str) and nn_modes == "all":
+            nn_modes = (0, 1, 2)
         self.nn_modes = nn_modes
         self.mask = mask  # mask for missing values
         self.random_state = random_state
@@ -300,12 +304,11 @@ class _BroThesisLineSearch:
             for ii, _ in enumerate(factors)
         ]
 
-        # Clip if the mode should be non-negative
-        if self.nn_modes:
-            if 0 in self.nn_modes:
-                factors_ls[0] = tl.clip(factors_ls[0], 0)
-            if 2 in self.nn_modes:
-                factors_ls[2] = tl.clip(factors_ls[2], 0)
+        # The extrapolation can leave the non-negative orthant, so clip the constrained modes
+        factors_ls = [
+            tl.clip(factor, 0) if mode in self.nn_modes else factor
+            for mode, factor in enumerate(factors_ls)
+        ]
 
         projections_ls = _compute_projections(
             tensor_slices, factors_ls, self.svd, self.random_state
