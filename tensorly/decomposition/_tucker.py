@@ -171,6 +171,7 @@ def partial_tucker(
     verbose=False,
     mask=None,
     svd_mask_repeats=5,
+    fixed_modes=None,
 ):
     """Partial tucker decomposition via Higher Order Orthogonal Iteration (HOI)
 
@@ -202,6 +203,12 @@ def partial_tucker(
         the values are missing and 1 everywhere else. Note:  if tensor is
         sparse, then mask should also be sparse with a fill value of 1 (or
         True).
+    svd_mask_repeats : int, default is 5
+        number of iterations for imputing the missing values in the SVD
+        initialization
+    fixed_modes : None or int list, default is None
+        modes in `modes` whose factors are not updated. Their initial factors,
+        given in `init`, must have orthonormal columns.
 
     Returns
     -------
@@ -238,6 +245,9 @@ def partial_tucker(
         svd_mask_repeats=svd_mask_repeats,
     )
 
+    if fixed_modes is None:
+        fixed_modes = []
+
     rec_errors = []
     norm_tensor = tl.norm(tensor, 2)
 
@@ -249,6 +259,8 @@ def partial_tucker(
             norm_tensor = tl.norm(tensor, 2)
 
         for index, mode in enumerate(modes):
+            if mode in fixed_modes:
+                continue
             core_approximation = multi_mode_dot(
                 tensor, factors, modes=modes, skip=index, transpose=True
             )
@@ -308,6 +320,7 @@ def tucker(
     fixed_factors : int list or None, default is None
         if not None, list of modes for which to keep the factors fixed.
         Only valid if a Tucker tensor is provided as init.
+        The fixed factors do not need to have orthonormal columns.
     n_iter_max : int
                  maximum number of iteration
     init : {'svd', 'random'}, optional
@@ -361,35 +374,55 @@ def tucker(
                 f'Got fixed_factor={fixed_factors} but no appropriate Tucker tensor was passed for "init".'
             )
 
-        fixed_factors = sorted(fixed_factors)
-        modes_fixed, factors_fixed = zip(
-            *[(i, f) for (i, f) in enumerate(factors) if i in fixed_factors]
-        )
-        core = multi_mode_dot(core, factors_fixed, modes=modes_fixed)
-        modes, factors = zip(
-            *[(i, f) for (i, f) in enumerate(factors) if i not in fixed_factors]
-        )
-        init = (core, list(factors))
+        all_modes = range(tl.ndim(tensor))
+        fixed_factors = sorted({all_modes[mode] for mode in fixed_factors})
+        factors = list(factors)
+
+        if rank is None:
+            rank = list(tl.shape(tensor))
+        else:
+            rank = list(validate_tucker_rank(tl.shape(tensor), rank=rank))
+            if len(rank) != tl.ndim(tensor):
+                raise ValueError(
+                    f"Expected {tl.ndim(tensor)} ranks, one per mode, got {len(rank)}."
+                )
+
+        # HOOI needs orthonormal factors: fit with a basis Q of each fixed
+        # factor A = Q R. The SVD also handles factors with dependent columns.
+        inverses = {}
+        working_factors = list(factors)
+        for mode in fixed_factors:
+            U, S, Vh = tl.svd(factors[mode], full_matrices=False)
+            cutoff = tl.max(S) * max(tl.shape(factors[mode])) * tl.eps(S.dtype)
+            n_basis = int(tl.sum(tl.where(S > cutoff, 1, 0)))
+            U, S, Vh = U[:, :n_basis], S[:n_basis], Vh[:n_basis, :]
+            working_factors[mode] = U
+            core = mode_dot(core, tl.reshape(S, (-1, 1)) * Vh, mode)
+            inverses[mode] = tl.conj(tl.transpose(Vh)) / S
+            rank[mode] = n_basis
 
         (core, new_factors), rec_errors = partial_tucker(
             tensor,
             rank=rank,
-            modes=modes,
             n_iter_max=n_iter_max,
-            init=init,
+            init=(core, working_factors),
             svd=svd,
             tol=tol,
             random_state=random_state,
             mask=mask,
             verbose=verbose,
+            fixed_modes=fixed_factors,
         )
 
-        factors = list(new_factors)
-        for i, e in enumerate(fixed_factors):
-            factors.insert(e, factors_fixed[i])
-        core = multi_mode_dot(core, factors_fixed, modes=modes_fixed, transpose=True)
+        # Express the core in the basis of the fixed factors
+        for mode, inverse in inverses.items():
+            core = mode_dot(core, inverse, mode)
+            new_factors[mode] = factors[mode]
 
-        return TuckerTensor((core, factors))
+        tucker_tensor = TuckerTensor((core, new_factors))
+        if return_errors:
+            return tucker_tensor, rec_errors
+        return tucker_tensor
 
     else:
         modes = list(range(tl.ndim(tensor)))
