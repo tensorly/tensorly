@@ -114,7 +114,9 @@ def test_kronecker():
 @pytest.mark.parametrize("tenalg_backend", ["core", "einsum"])
 def test_kronecker_negative_skip_matrix(tenalg_backend):
     """A negative skip_matrix counts from the end, as in Python."""
-    matrices = [T.tensor(np.arange(k * 2).reshape((k, 2))) for k in (2, 3, 4)]
+    matrices = [
+        T.tensor(np.arange(k * 2, dtype=float).reshape((k, 2))) for k in (2, 3, 4)
+    ]
     with tl.tenalg.backend_context(tenalg_backend):
         assert_array_equal(
             kronecker(matrices, skip_matrix=-1), kronecker(matrices[:-1])
