@@ -84,7 +84,7 @@ In all cases, you manipulate tensors in the same way:
    tl.mean(tensor)
    tl.dot(tl.unfold(tensor, 0), tl.transpose(tl.unfold(tensor, 0)))
 
-Note that you can also access the backend functions explicitely through `tensorly.backend`:
+Note that you can also access the backend functions explicitly through `tensorly.backend`:
 
 .. code-block:: python
 
@@ -161,7 +161,7 @@ Decompositions are in the :py:mod:`tensorly.decomposition` module.
 Tensor regressions
 ------------------
 
-Located in the :py:mod:`tensorly.regression` module, tensor regression are objects that have a scikit-learn-like API, with a fit method for optimising the parameters and a predict one for applyting the method to new unseen data.
+Located in the :py:mod:`tensorly.regression` module, tensor regression are objects that have a scikit-learn-like API, with a fit method for optimising the parameters and a predict one for applying the method to new unseen data.
 
 Metrics
 -------
