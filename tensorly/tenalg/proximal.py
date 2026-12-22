@@ -142,11 +142,13 @@ def validate_constraints(
                 parameters[modes[i]] = list_or_dict_or_float[modes[i]]
         else:
             for i in range(len(constraints)):
-                constraints[i] = name_constraint
                 if isinstance(list_or_dict_or_float, list):
+                    if not list_or_dict_or_float[i]:
+                        continue
                     parameters[i] = list_or_dict_or_float[i]
                 else:
                     parameters[i] = list_or_dict_or_float
+                constraints[i] = name_constraint
 
     for each_constraint, each_name in zip(constraints_list, constraints_names):
         if each_constraint:

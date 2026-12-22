@@ -15,6 +15,7 @@ from tensorly.tenalg.proximal import (
     unimodality_prox,
     l2_prox,
     l2_square_prox,
+    proximal_operator,
 )
 from tensorly.testing import (
     assert_,
@@ -304,3 +305,20 @@ def test_soft_sparsity_l1_ball(dtype, shape, threshold):
     assert_array_equal(tensor, copy_tensor)
     # Projection is idempotent, including feasible columns and zero radius.
     assert_array_almost_equal(soft_sparsity_prox(actual, threshold), actual)
+
+
+def test_proximal_operator_falsy_list_entries():
+    """A falsy entry of a list means that mode is not constrained."""
+    tensor = tl.tensor([[-1.0, 2.0], [3.0, -4.0]])
+    for constraint in [
+        {"non_negative": [True, False, True]},
+        {"l1_reg": [0.5, None, 0.5]},
+    ]:
+        res = proximal_operator(tensor, n_const=3, order=1, **constraint)
+        assert_array_equal(res, tensor)
+
+    # The unconstrained mode of a list does not override another constraint
+    res = proximal_operator(
+        tensor, non_negative={1: True}, l1_reg=[0.5, None, 0.5], n_const=3, order=1
+    )
+    assert_array_equal(res, tl.tensor([[0.0, 2.0], [3.0, 0.0]]))
