@@ -721,10 +721,9 @@ def cp_permute_factors(ref_cp_tensor, tensors_to_permute):
         permuted_tensors = [tensors_to_permute.cp_copy()]
         tensors_to_permute = [tensors_to_permute]
     else:
-        permuted_tensors = []
-        for i in range(len(tensors_to_permute)):
-            permuted_tensors.append(CPTensor(tensors_to_permute[i]).cp_copy())
-            tensors_to_permute[i] = cp_normalize(tensors_to_permute[i])
+        permuted_tensors = [CPTensor(t).cp_copy() for t in tensors_to_permute]
+        # A new list, so that the caller's one is not modified
+        tensors_to_permute = [cp_normalize(t) for t in tensors_to_permute]
     ref_cp_tensor = cp_normalize(ref_cp_tensor)
     n_tensors = len(tensors_to_permute)
     n_factors = len(ref_cp_tensor.factors)
