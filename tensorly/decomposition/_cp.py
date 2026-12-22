@@ -356,6 +356,7 @@ def parafac(
     )
 
     rec_errors = []
+    track_error = tol or return_errors or linesearch or callback is not None
     norm_tensor = tl.norm(tensor, 2)
     if l2_reg:
         Id = tl.eye(rank, **tl.context(tensor)) * l2_reg
@@ -451,7 +452,7 @@ def parafac(
             line_iter = False
 
         # Calculate the current unnormalized error if we need it
-        if (tol or return_errors) and not line_iter:
+        if track_error and not line_iter:
             unnorml_rec_error, tensor, norm_tensor = error_calc(
                 tensor, norm_tensor, weights, factors, sparsity, mask, mttkrp
             )
@@ -499,7 +500,8 @@ def parafac(
                     if verbose:
                         print("Reducing acceleration.")
 
-        if (tol or return_errors) and not line_iter:
+        # On a line-search iteration, use the error of the selected factors.
+        if track_error:
             rec_error = unnorml_rec_error / norm_tensor
             rec_errors.append(rec_error)
 
