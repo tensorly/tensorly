@@ -12,6 +12,7 @@ def leverage_score_dist(matrix):
     distribution doesn't sum to 1 if single precision is used for the probability
     vector. For that reason, leverage_score_dist always returns the distribution in
     double precision format.
+    For an all-zero matrix, all rows are equivalent and receive equal probability.
 
     Parameters
     ----------
@@ -31,8 +32,16 @@ def leverage_score_dist(matrix):
     """
 
     U, S, _ = tl.svd(matrix, full_matrices=False)
-    mat_dtype = tl.context(matrix)["dtype"]
-    rank_cutoff = tl.max(S) * max(matrix.shape) * tl.eps(mat_dtype)
+    matrix_context = tl.context(matrix)
+    max_singular_value = tl.max(S)
+    if max_singular_value == 0:
+        n_rows = tl.shape(matrix)[0]
+        matrix_context["dtype"] = tl.float64
+        return tl.ones((n_rows,), **matrix_context) / n_rows
+
+    rank_cutoff = (
+        max_singular_value * max(matrix.shape) * tl.eps(matrix_context["dtype"])
+    )
     num_rank = (
         int(tl.max(tl.where(S > rank_cutoff)[0])) + 1
     )  # int(...) needed for mxnet

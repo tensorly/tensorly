@@ -77,3 +77,17 @@ def test_float32_leverage_score_dist():
     assert_array_almost_equal(result, expected, decimal=5)
     assert_array_almost_equal(tensor, original)
     tl.check_random_state(1234).choice(len(result), size=10, p=result)
+
+
+@pytest.mark.parametrize("shape", [(3, 2), (2, 3)])
+@pytest.mark.parametrize("dtype", [tl.float32, tl.float64])
+def test_zero_matrix_leverage_score_dist(shape, dtype):
+    matrix = tl.zeros(shape, dtype=dtype)
+
+    distribution = leverage_score_dist(matrix)
+
+    result = tl.to_numpy(distribution)
+    assert_equal(tl.context(distribution)["dtype"], tl.float64)
+    assert_array_almost_equal(result, np.full(shape[0], 1 / shape[0]))
+    assert_array_almost_equal(result.sum(), 1.0)
+    tl.check_random_state(1234).choice(shape[0], size=10, p=result)
