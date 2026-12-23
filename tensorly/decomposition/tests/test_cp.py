@@ -142,7 +142,7 @@ def test_parafac(
 
     # Check that the error monotonically decreases
     if not orthogonalise:
-        assert_(np.all(np.diff(errors.error) <= 1.0e-7))
+        assert_(np.all(np.diff([T.to_numpy(e) for e in errors.error]) <= 1.0e-7))
 
     rec = cp_to_tensor(fac)
     error = T.norm(rec - tensor, 2)
@@ -353,7 +353,7 @@ def test_non_negative_parafac(
         random_state=rng,
         return_errors=True,
     )
-    assert_(np.all(np.diff(errors) <= 1.0e-3))
+    assert_(np.all(np.diff([T.to_numpy(e) for e in errors]) <= 1.0e-3))
 
     # Make sure all components are positive
     _, nn_factors = nn_res

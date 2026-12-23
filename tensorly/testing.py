@@ -6,12 +6,22 @@ import numpy as np
 from tensorly import backend as T
 
 
+def _to_numpy(x):
+    """Convert a tensor, or a list of tensors, to a NumPy array.
+
+    NumPy cannot convert a list of CuPy arrays by itself.
+    """
+    if isinstance(x, (list, tuple)):
+        return np.array([T.to_numpy(element) for element in x])
+    return T.to_numpy(x)
+
+
 def assert_array_equal(a, b, *args, **kwargs):
-    np.testing.assert_array_equal(T.to_numpy(a), T.to_numpy(b), *args, **kwargs)
+    np.testing.assert_array_equal(_to_numpy(a), _to_numpy(b), *args, **kwargs)
 
 
 def assert_array_almost_equal(a, b, *args, **kwargs):
-    np.testing.assert_array_almost_equal(T.to_numpy(a), T.to_numpy(b), *args, **kwargs)
+    np.testing.assert_array_almost_equal(_to_numpy(a), _to_numpy(b), *args, **kwargs)
 
 
 def assert_allclose(
@@ -28,8 +38,8 @@ def assert_allclose(
     See the `NumPy documentation <https://numpy.org/doc/stable/reference/generated/numpy.testing.assert_array_equal.html>`_ for more details.
     """
     np.testing.assert_allclose(
-        T.to_numpy(actual),
-        T.to_numpy(desired),
+        _to_numpy(actual),
+        _to_numpy(desired),
         rtol=rtol,
         atol=atol,
         equal_nan=equal_nan,

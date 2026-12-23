@@ -254,7 +254,7 @@ def test_increasing_variance_random():
     for r in range(1, 12):
         tpls = CP_PLSR(r, n_iter_max=40)
         tpls.fit(X, Y)
-        R2s.append(tpls.score(X, Y))
+        R2s.append(tl.to_numpy(tpls.score(X, Y)))
 
     assert np.all(np.array(R2s) >= 0.0)
     assert np.all(np.diff(R2s) >= 0.0)
@@ -267,7 +267,7 @@ def test_increasing_variance_synthetic():
     for r in range(1, 12):
         tpls = CP_PLSR(r, n_iter_max=40)
         tpls.fit(X, Y)
-        R2s.append(tpls.score(X, Y))
+        R2s.append(tl.to_numpy(tpls.score(X, Y)))
 
     assert np.all(np.array(R2s) >= 0.0)
     assert np.all(np.diff(R2s) >= 0.0)
