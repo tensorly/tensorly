@@ -201,15 +201,6 @@ def validate_tt_rank(
         n_param_tensor = np.prod(tensor_shape) * rank
         order = len(tensor_shape)
 
-        if order == 2:
-            rank = (1, n_param_tensor / (tensor_shape[0] + tensor_shape[1]), 1)
-            warnings.warn(
-                f"Determining the tt-rank for the trivial case of a matrix (order 2 tensor) of shape {tensor_shape}, not a higher-order tensor."
-            )
-
-        # R_k I_k R_{k+1} = R^2 I_k
-        a = np.sum(tensor_shape[1:-1])
-
         # Border rank of 1, R_0 = R_N = 1
         # First and last factor of size I_0 R and I_N R
         b = np.sum(tensor_shape[0] + tensor_shape[-1])
@@ -217,11 +208,23 @@ def validate_tt_rank(
         # We want the number of params of decomp (=sum of params of factors)
         # To be equal to c = \prod_k I_k
         c = -n_param_tensor
-        delta = np.sqrt(b**2 - 4 * a * c)
 
-        # We get the non-negative solution
-        solution = max(int(rounding_fun((-b + delta) / (2 * a))), 1)
-        rank = rank = (1,) + (solution,) * (order - 1) + (1,)
+        if order == 2:
+            warnings.warn(
+                f"Determining the tt-rank for the trivial case of a matrix (order 2 tensor) of shape {tensor_shape}, not a higher-order tensor."
+            )
+            # There are only the two border factors: the equation is linear
+            solution = -c / b
+        else:
+            # R_k I_k R_{k+1} = R^2 I_k
+            a = np.sum(tensor_shape[1:-1])
+            delta = np.sqrt(b**2 - 4 * a * c)
+
+            # We get the non-negative solution
+            solution = (-b + delta) / (2 * a)
+
+        solution = max(int(rounding_fun(solution)), 1)
+        rank = (1,) + (solution,) * (order - 1) + (1,)
 
     elif isinstance(rank, float):
         # Choose a rank proportional to the size of each mode
@@ -230,22 +233,23 @@ def validate_tt_rank(
         avg_dim = [
             (tensor_shape[i] + tensor_shape[i + 1]) / 2 for i in range(order - 1)
         ]
+        b = tensor_shape[0] * avg_dim[0] + tensor_shape[-1] * avg_dim[-1]
+        c = -np.prod(tensor_shape) * rank
         if len(avg_dim) > 1:
             a = sum(
                 avg_dim[i - 1] * tensor_shape[i] * avg_dim[i]
                 for i in range(1, order - 1)
             )
+            delta = np.sqrt(b**2 - 4 * a * c)
+
+            # We get the non-negative solution
+            fraction_param = (-b + delta) / (2 * a)
         else:
             warnings.warn(
                 f"Determining the tt-rank for the trivial case of a matrix (order 2 tensor) of shape {tensor_shape}, not a higher-order tensor."
             )
-            a = avg_dim[0] ** 2 * tensor_shape[0]
-        b = tensor_shape[0] * avg_dim[0] + tensor_shape[-1] * avg_dim[-1]
-        c = -np.prod(tensor_shape) * rank
-        delta = np.sqrt(b**2 - 4 * a * c)
-
-        # We get the non-negative solution
-        fraction_param = (-b + delta) / (2 * a)
+            # There are only the two border factors: the equation is linear
+            fraction_param = -c / b
         rank = tuple([max(int(rounding_fun(d * fraction_param)), 1) for d in avg_dim])
         rank = (1,) + rank + (1,)
 
