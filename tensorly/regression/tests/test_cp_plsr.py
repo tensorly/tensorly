@@ -305,3 +305,28 @@ def test_score_vector_target(tensor_input, vector_fit_target):
     assert_allclose(model.score(X, Y), expected)
     assert_allclose(model.score(X, Y), model.score(X, column_Y))
     assert_allclose(Y, tl.tensor(targets))
+
+
+@pytest.mark.parametrize("target_shape", [(1, 2), (15,), (15, 1), (1, 15, 2)])
+def test_score_rejects_mismatched_targets(target_shape):
+    rng = np.random.RandomState(123)
+    X = tl.tensor(rng.normal(size=(15, 3, 2)))
+    Y = 2 * X[:, 0, :] + X[:, 1, :]
+    model = CP_PLSR(n_components=2).fit(X, Y)
+    mismatched = tl.tensor(rng.normal(size=target_shape))
+
+    with pytest.raises(ValueError, match="Y must have shape"):
+        model.score(X, mismatched)
+
+
+def test_score_multiresponse_new_samples():
+    rng = np.random.RandomState(123)
+    X = tl.tensor(rng.normal(size=(20, 3, 2)))
+    Y = 2 * X[:, 0, :] + X[:, 1, :]
+    model = CP_PLSR(n_components=2).fit(X[:15], Y[:15])
+    predictions = model.predict(X[15:])
+    residual = tl.to_numpy(Y[15:] - predictions)
+    centered = tl.to_numpy(Y[15:] - model.Y_mean_)
+    expected = 1 - np.sum(residual**2) / np.sum(centered**2)
+
+    assert_allclose(model.score(X[15:], Y[15:]), expected)

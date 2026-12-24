@@ -332,4 +332,7 @@ class CP_PLSR:
 
         if T.ndim(Y) == 1:
             Y = T.reshape(Y, (-1, 1))
+        expected_shape = (T.shape(X)[0], self.Y_shape_[1])
+        if T.shape(Y) != expected_shape:
+            raise ValueError(f"Y must have shape {expected_shape}, got {T.shape(Y)}.")
         return R2_score(Y - self.Y_mean_, self.predict(X) - self.Y_mean_)
