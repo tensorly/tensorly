@@ -254,6 +254,52 @@ def test_masked_parafac(linesearch):
     assert_(T.norm(diff) < 0.001, "norm 2 of reconstruction higher than 0.001")
 
 
+@pytest.mark.parametrize("seed", [0, 14])
+def test_parafac_linesearch_errors(seed):
+    """Both accepted and rejected jumps must report the selected model's error."""
+    tensor = T.tensor(tl.check_random_state(seed).random_sample((4, 5, 6)))
+    exact = []
+
+    def check_error(cp_tensor, error):
+        exact.append(float(T.norm(cp_to_tensor(cp_tensor) - tensor) / T.norm(tensor)))
+        assert float(error) == pytest.approx(exact[-1], abs=1e-5)
+
+    _, errors = parafac(
+        tensor,
+        rank=2,
+        init="random",
+        random_state=1,
+        n_iter_max=7,
+        linesearch=True,
+        callback=check_error,
+        return_errors=True,
+    )
+    # The callback also runs once at initialization.
+    assert len(exact) == 8
+    assert [float(error) for error in errors] == pytest.approx(exact[1:], abs=1e-5)
+
+
+@pytest.mark.parametrize("linesearch", [False, True])
+def test_parafac_without_tolerance(linesearch):
+    """Callbacks and line search each need errors even without a stopping test."""
+    tensor = T.tensor(tl.check_random_state(0).random_sample((4, 5, 6)))
+    callback = None if linesearch else ErrorTracker()
+    result = parafac(
+        tensor,
+        rank=2,
+        init="random",
+        random_state=1,
+        n_iter_max=7,
+        tol=0,
+        linesearch=linesearch,
+        callback=callback,
+    )
+    error = float(T.norm(cp_to_tensor(result) - tensor) / T.norm(tensor))
+    assert error < 1
+    if callback is not None:
+        assert float(callback.error[-1]) == pytest.approx(error, abs=1e-5)
+
+
 def test_parafac_linesearch():
     """Test that we more rapidly converge to a solution with line search."""
     rng = tl.check_random_state(1234)
