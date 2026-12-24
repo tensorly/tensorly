@@ -230,7 +230,7 @@ loss_fig, loss_ax = plt.subplots(figsize=(9, 9 / 1.6))
 loss_ax.plot(range(1, len(err)), err[1:])
 loss_ax.set_xlabel("Iteration number")
 loss_ax.set_ylabel("Relative reconstruction error")
-mathematical_expression_of_loss = r"$\frac{\left|\left|\hat{\mathcal{X}}\right|\right|_F}{\left|\left|\mathcal{X}\right|\right|_F}$"
+mathematical_expression_of_loss = r"$\frac{\left|\left|\mathcal{X} - \hat{\mathcal{X}}\right|\right|_F}{\left|\left|\mathcal{X}\right|\right|_F}$"
 loss_ax.set_title(
     f"Loss plot: {mathematical_expression_of_loss} \n (starting after first iteration)",
     fontsize=16,
