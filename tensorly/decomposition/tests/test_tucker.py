@@ -15,6 +15,7 @@ from ...tucker_tensor import tucker_to_tensor
 from ...tenalg import multi_mode_dot
 from ...random import random_tucker
 from ...testing import (
+    assert_array_almost_equal,
     assert_equal,
     assert_,
     assert_array_equal,
@@ -177,6 +178,31 @@ def test_tucker(monkeypatch):
     assert_class_wrapper_correctly_passes_arguments(
         monkeypatch, tucker, Tucker, ignore_args={}, rank=3
     )
+
+
+@pytest.mark.parametrize("fixed_factors", [[0], [1], [0, 2], [-1]])
+def test_tucker_fixed_factors(fixed_factors):
+    """Fixed factors without orthonormal columns, and one rank per mode."""
+    shape, rank = (6, 7, 8), [2, 3, 4]
+    init = random_tucker(shape, rank, random_state=0)
+
+    # Exactly representable data is recovered
+    tensor = tucker_to_tensor(init)
+    res = tucker(tensor, rank, fixed_factors=fixed_factors, init=init)
+    assert_(tl.shape(res.core) == tuple(rank))
+    assert_array_almost_equal(tucker_to_tensor(res), tensor, decimal=4)
+    for mode in fixed_factors:
+        assert_array_almost_equal(res.factors[mode], init.factors[mode])
+
+    # The core is the least-squares one and the last error is the true one
+    tensor = tl.tensor(np.random.RandomState(1).random_sample(shape))
+    res, errors = tucker(
+        tensor, rank, fixed_factors=fixed_factors, init=init, return_errors=True
+    )
+    pinvs = [tl.tensor(np.linalg.pinv(tl.to_numpy(f))) for f in res.factors]
+    assert_array_almost_equal(res.core, multi_mode_dot(tensor, pinvs), decimal=4)
+    rec_error = tl.norm(tucker_to_tensor(res) - tensor, 2) / tl.norm(tensor, 2)
+    assert_array_almost_equal(errors[-1], rec_error, decimal=4)
 
 
 def test_tucker_factors_only_init_recomputes_core():
