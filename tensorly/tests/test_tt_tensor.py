@@ -173,6 +173,33 @@ def test_validate_tt_rank_without_overparametrization(shape, requested, expected
     assert_equal(tuple(rank), decomposition.rank)
 
 
+@pytest.mark.parametrize("constant_rank", [True, False])
+@pytest.mark.parametrize(
+    "shape,fraction,expected",
+    [
+        ((10, 10), "same", (1, 5, 1)),
+        ((10, 10), 0.5, (1, 2, 1)),
+        ((4, 50), 0.5, (1, 1, 1)),
+    ],
+)
+def test_validate_tt_rank_order_2(shape, fraction, expected, constant_rank):
+    """The TT-rank of a matrix should also follow the parameter budget"""
+    n_param_tensor = np.prod(shape) * (1.0 if fraction == "same" else fraction)
+
+    with pytest.warns(UserWarning, match="trivial case of a matrix"):
+        rank = validate_tt_rank(
+            shape, rank=fraction, constant_rank=constant_rank, rounding="floor"
+        )
+    assert_equal(tuple(rank), expected)
+    assert_(_tt_n_param(shape, rank) <= n_param_tensor)
+
+    with pytest.warns(UserWarning, match="trivial case of a matrix"):
+        rank = validate_tt_rank(
+            shape, rank=fraction, constant_rank=constant_rank, rounding="ceil"
+        )
+    assert_(_tt_n_param(shape, rank) >= n_param_tensor)
+
+
 def test_validate_tt_rank_keeps_overparametrization_by_default():
     requested = (1, 100, 100, 1)
     assert_equal(tuple(validate_tt_rank((2, 2, 16), requested)), requested)
