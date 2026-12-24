@@ -110,10 +110,10 @@ You can as easily manipulate tensors in **decomposed** form:
 
 .. code-block:: python
 
-   tensor = random.random_tucker(shape=(3, 4, 5), rank=(2, 3, 4))
+   tucker_tensor = random.random_tucker(shape=(3, 4, 5), rank=(2, 3, 4))
    # We created a tensor of size 3x4x5 in decomposed (Tucker) form with rank (2, 3, 4)
 
-   tl.tucker_tensor.tucker_to_vec(tensor) # Vectorize the tucker tensor
+   tl.tucker_tensor.tucker_to_vec(tucker_tensor)  # Vectorize the Tucker tensor
 
 Generally you can manipulate decomposed tensors using the corresponding submodule:
 :mod:`tensorly.tucker_tensor`,
@@ -137,10 +137,12 @@ or to dispatch all the operations to einsum. By default, we use the hand-crafted
 
    import tensorly.tenalg as tg
 
-   tg.set_tenalg_backend('core') # This is the default
+   matrix1, matrix2 = tucker_tensor.factors[:2]
+
+   tg.set_backend('core')  # This is the default
    tg.kronecker([matrix1, matrix2]) # Hand crafted implementation
 
-   tg.set_tenalg_backend('einsum')
+   tg.set_backend('einsum')
    tg.kronecker([matrix1, matrix2]) # Dispatched to einsum
 
 
@@ -155,8 +157,8 @@ Decompositions are in the :py:mod:`tensorly.decomposition` module.
 
    # decompositions are one-liners:
    factors = parafac(tensor, rank=5)
-   core, factors = tucker(tensor, ranks=[5, 5, 5])
-   core, factors = non_negative_tucker(tensor, ranks=[5, 5, 5])
+   core, factors = tucker(tensor, rank=[5, 5, 5])
+   core, factors = non_negative_tucker(tensor, rank=[5, 5, 5])
 
 Tensor regressions
 ------------------
