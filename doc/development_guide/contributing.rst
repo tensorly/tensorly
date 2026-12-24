@@ -111,6 +111,7 @@ Here is an example that shows how you can use this utility:
 .. code-block:: python
 
    from tensorly.decomposition import parafac, CP
+   from tensorly.testing import assert_class_wrapper_correctly_passes_arguments
 
    def test_cp(monkeypatch):
       assert_class_wrapper_correctly_passes_arguments(monkeypatch, parafac, CP, ignore_args={'return_errors'}, rank=3)
