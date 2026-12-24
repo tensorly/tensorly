@@ -22,6 +22,8 @@ def unfolding_dot_khatri_rao(tensor, cp_tensor, mode):
     """
     weights, factors = cp_tensor
     ndims = tl.ndim(tensor)
+    if mode < 0:
+        mode += ndims
 
     if weights is None:
         weights = tl.ones(factors[0].shape[1], **tl.context(tensor))

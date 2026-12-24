@@ -62,6 +62,8 @@ def khatri_rao(matrices, weights=None, skip_matrix=None, mask=None):
        SIAM REVIEW, vol. 51, n. 3, pp. 455-500, 2009.
     """
     if skip_matrix is not None:
+        if skip_matrix < 0:
+            skip_matrix += len(matrices)
         matrices = [matrices[i] for i in range(len(matrices)) if i != skip_matrix]
 
     # A single factor still needs its optional column weights and row mask.
