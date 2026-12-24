@@ -492,6 +492,21 @@ def test_cp_permute_factors():
     assert_array_almost_equal(cp_to_tensor(cp_tensors[1]), cp_to_tensor(cp_tensor_3))
 
 
+def test_cp_permute_factors_does_not_modify_input_list():
+    """The tensors in the caller's list are left as they were."""
+    reference = random_cp((3, 4, 5), 2, random_state=0, normalise_factors=False)
+    to_permute = random_cp((3, 4, 5), 2, random_state=1, normalise_factors=False)
+    weights = tl.copy(to_permute.weights)
+    factor = tl.copy(to_permute.factors[0])
+    tensors = [to_permute]
+
+    cp_permute_factors(reference, tensors)
+
+    assert_array_equal(tensors[0].weights, weights)
+    assert_array_equal(tensors[0].factors[0], factor)
+    assert_(tensors[0] is to_permute)
+
+
 def test_cp_norm_vector_factors():
     vectors = [tl.tensor([1.0, -2.0]), tl.tensor([3.0, 4.0, -5.0])]
     for columns in [(False, False), (True, False), (False, True), (True, True)]:
