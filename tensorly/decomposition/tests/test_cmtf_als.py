@@ -31,7 +31,7 @@ def test_coupled_matrix_tensor_3d_factorization():
     )
 
     # Check that the error monotonically decreases
-    assert_(np.all(np.diff(errors) <= 0.0))
+    assert_(np.all(np.diff([tl.to_numpy(e) for e in errors]) <= 0.0))
 
     # # Check reconstruction of noisy tensor
     tol_norm_2 = 10e-2
