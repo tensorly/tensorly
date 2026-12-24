@@ -58,6 +58,109 @@ backend_array = [
     "zeros_like",
 ]
 
+# The public functions and attributes every backend exposes through ``tensorly``.
+# This is the single list that ``BackendManager`` dispatches.
+backend_functions = [
+    "moveaxis",
+    "trace",
+    "shape",
+    "ndim",
+    "where",
+    "copy",
+    "transpose",
+    "arange",
+    "eye",
+    "kron",
+    "concatenate",
+    "max",
+    "min",
+    "all",
+    "any",
+    "mean",
+    "sum",
+    "prod",
+    "sign",
+    "argmin",
+    "argmax",
+    "stack",
+    "conj",
+    "real",
+    "diag",
+    "log",
+    "log2",
+    "dot",
+    "matmul",
+    "tensordot",
+    "einsum",
+    "exp",
+    "sqrt",
+    "abs",
+    "clip",
+    "maximum",
+    "minimum",
+    "kr",
+    "lstsq",
+    "eps",
+    "finfo",
+    "solve",
+    "svd",
+    "qr",
+    "eigh",
+    "randn",
+    "gamma",
+    "digamma",
+    "check_random_state",
+    "sort",
+    "argsort",
+    "flip",
+    "index_update",
+    "context",
+    "tensor",
+    "norm",
+    "to_numpy",
+    "is_tensor",
+    "ones",
+    "zeros",
+    "zeros_like",
+    "reshape",
+    "cumsum",
+    "count_nonzero",
+    "sin",
+    "cos",
+    "tan",
+    "asin",
+    "acos",
+    "atan",
+    "arcsin",
+    "arccos",
+    "arctan",
+    "sinh",
+    "cosh",
+    "tanh",
+    "arcsinh",
+    "arccosh",
+    "arctanh",
+    "asinh",
+    "acosh",
+    "atanh",
+    "partial_svd",
+    "logsumexp",
+]
+backend_attributes = [
+    "int64",
+    "int32",
+    "float64",
+    "float32",
+    "pi",
+    "e",
+    "inf",
+    "nan",
+    "complex128",
+    "complex64",
+    "index",
+    "backend_name",
+]
+
 
 class Index:
     """Convenience class used as a an array, to be used with index_update
@@ -91,9 +194,15 @@ class Backend:
     _available_backends = dict()
 
     def __init_subclass__(cls, backend_name, **kwargs):
-        """When a subclass is created, register it in _known_backends"""
+        """When a subclass is created, register it in _known_backends
+
+        ``backend_name=None`` marks an abstract base class (such as
+        :class:`ArrayAPIBackend`) that is not registered as a usable backend.
+        """
         super().__init_subclass__(**kwargs)
 
+        if backend_name is None:
+            return
         if backend_name != "":
             cls._available_backends[backend_name.lower()] = cls
             cls.backend_name = backend_name
@@ -1272,3 +1381,275 @@ class Backend:
             "it provides a unified interface to Khatri Rao implementations."
         )
         raise NotImplementedError(msg)
+
+
+class ArrayAPIBackend(Backend, backend_name=None):
+    """A backend written once, on top of a Python array API standard namespace.
+
+    TensorLy's public functions keep their NumPy-style names and signatures
+    (``concatenate``, ``transpose(tensor, axes)``, ``cumsum(tensor, axis=None)``,
+    ...). This class implements them with the functions of the
+    `array API standard <https://data-apis.org/array-api/>`_, so a library that
+    follows the standard only needs to provide its namespace and a few
+    constructor-related methods.
+
+    Subclasses set two class attributes:
+
+    xp
+        A namespace following the array API standard, e.g. ``numpy`` (>=2),
+        ``jax.numpy``, ``array_api_compat.torch`` or ``array_api_compat.cupy``.
+    native
+        The library's own module. It provides the few functions TensorLy exposes
+        that the standard does not define (``einsum``, ``kron``, ``trace``,
+        ``diag``, ``lstsq``); each supported library implements them with
+        NumPy's signature.
+
+    and implement :meth:`context`, :meth:`tensor`, :meth:`is_tensor` and
+    :meth:`to_numpy`. Any method can still be overridden where a library needs it.
+
+    A library whose own functions follow NumPy's signatures (NumPy, JAX, CuPy)
+    also sets ``native_numpy_signatures = True``, so that functions such as
+    ``max(tensor, axis)`` keep accepting every argument NumPy accepts.
+    """
+
+    xp = None
+    native = None
+
+    # TensorLy name -> name in ``xp``, for functions whose standard signature
+    # already matches TensorLy's: these are bound directly, with no wrapper.
+    _standard_functions = {
+        **{
+            name: name
+            for name in [
+                "exp",
+                "log",
+                "log2",
+                "sqrt",
+                "abs",
+                "sign",
+                "conj",
+                "real",
+                "sin",
+                "cos",
+                "tan",
+                "sinh",
+                "cosh",
+                "tanh",
+                "asin",
+                "acos",
+                "atan",
+                "asinh",
+                "acosh",
+                "atanh",
+                "matmul",
+                "maximum",
+                "minimum",
+                "zeros_like",
+                "reshape",
+                "stack",
+                "moveaxis",
+                "arange",
+                "argmax",
+                "argmin",
+                "finfo",
+            ]
+        },
+        "arcsin": "asin",
+        "arccos": "acos",
+        "arctan": "atan",
+        "arcsinh": "asinh",
+        "arccosh": "acosh",
+        "arctanh": "atanh",
+    }
+    # Functions bound from ``xp.linalg``.
+    _linalg_functions = ["solve", "qr", "svd", "eigh"]
+    # Functions outside the standard, bound from ``native``.
+    _native_functions = ["einsum", "kron", "trace"]
+    # Functions where NumPy accepts positional arguments that the standard makes
+    # keyword-only (``max(tensor, axis)``, ``ones(shape, dtype)``, ...) or that
+    # NumPy extends (one-argument ``where``, ``sort(axis=None)``). The wrappers
+    # below give them TensorLy's signatures. A library whose own functions
+    # already follow NumPy's signatures sets ``native_numpy_signatures = True``
+    # and these are bound from ``native`` instead, keeping every argument NumPy
+    # accepts.
+    _numpy_signature_functions = [
+        "where",
+        "ones",
+        "zeros",
+        "eye",
+        "tensordot",
+        "max",
+        "min",
+        "sum",
+        "mean",
+        "prod",
+        "all",
+        "any",
+        "flip",
+        "count_nonzero",
+        "sort",
+        "argsort",
+        "cumsum",
+    ]
+    native_numpy_signatures = False
+    _attributes = [
+        "int32",
+        "int64",
+        "float32",
+        "float64",
+        "complex64",
+        "complex128",
+        "pi",
+        "e",
+        "inf",
+        "nan",
+    ]
+
+    def __init_subclass__(cls, backend_name, **kwargs):
+        super().__init_subclass__(backend_name=backend_name, **kwargs)
+        if cls.xp is None:
+            return
+
+        def bind(name, func):
+            # A method defined in the subclass body takes precedence.
+            if name not in cls.__dict__:
+                cls.register_method(name, func)
+
+        for tl_name, xp_name in cls._standard_functions.items():
+            bind(tl_name, getattr(cls.xp, xp_name))
+        for name in cls._linalg_functions:
+            bind(name, getattr(cls.xp.linalg, name))
+        for name in cls._native_functions:
+            bind(name, getattr(cls.native, name))
+        if cls.native_numpy_signatures:
+            for name in cls._numpy_signature_functions:
+                bind(name, getattr(cls.native, name))
+        for name in cls._attributes:
+            if name not in cls.__dict__:
+                setattr(cls, name, getattr(cls.xp, name))
+
+    def where(self, condition, x=None, y=None):
+        if x is None and y is None:
+            # One-argument form, as in NumPy: indices of the non-zero elements.
+            return self.xp.nonzero(condition)
+        return self.xp.where(condition, x, y)
+
+    def ones(self, shape, dtype=None, **kwargs):
+        return self.xp.ones(shape, dtype=dtype, **kwargs)
+
+    def zeros(self, shape, dtype=None, **kwargs):
+        return self.xp.zeros(shape, dtype=dtype, **kwargs)
+
+    def eye(self, N, M=None, k=0, dtype=None, **kwargs):
+        return self.xp.eye(N, M, k=k, dtype=dtype, **kwargs)
+
+    def tensordot(self, a, b, axes=2):
+        return self.xp.tensordot(a, b, axes=axes)
+
+    def max(self, tensor, axis=None, keepdims=False, **kwargs):
+        return self.xp.max(tensor, axis=axis, keepdims=keepdims, **kwargs)
+
+    def min(self, tensor, axis=None, keepdims=False, **kwargs):
+        return self.xp.min(tensor, axis=axis, keepdims=keepdims, **kwargs)
+
+    def sum(self, tensor, axis=None, keepdims=False, **kwargs):
+        return self.xp.sum(tensor, axis=axis, keepdims=keepdims, **kwargs)
+
+    def mean(self, tensor, axis=None, keepdims=False, **kwargs):
+        return self.xp.mean(tensor, axis=axis, keepdims=keepdims, **kwargs)
+
+    def prod(self, tensor, axis=None, keepdims=False, **kwargs):
+        return self.xp.prod(tensor, axis=axis, keepdims=keepdims, **kwargs)
+
+    def all(self, tensor, axis=None, keepdims=False, **kwargs):
+        return self.xp.all(tensor, axis=axis, keepdims=keepdims, **kwargs)
+
+    def any(self, tensor, axis=None, keepdims=False, **kwargs):
+        return self.xp.any(tensor, axis=axis, keepdims=keepdims, **kwargs)
+
+    def flip(self, tensor, axis=None):
+        return self.xp.flip(tensor, axis=axis)
+
+    def count_nonzero(self, tensor, axis=None, keepdims=False):
+        return self.xp.count_nonzero(tensor, axis=axis, keepdims=keepdims)
+
+    @staticmethod
+    def shape(tensor):
+        return tuple(tensor.shape)
+
+    @staticmethod
+    def ndim(tensor):
+        return tensor.ndim
+
+    def copy(self, tensor):
+        return self.xp.asarray(tensor, copy=True)
+
+    def concatenate(self, tensors, axis=0):
+        return self.xp.concat(list(tensors), axis=axis)
+
+    def transpose(self, tensor, axes=None):
+        if axes is None:
+            axes = tuple(reversed(range(tensor.ndim)))
+        return self.xp.permute_dims(tensor, tuple(axes))
+
+    def diag(self, tensor, k=0):
+        return self.native.diag(tensor, k)
+
+    def cumsum(self, tensor, axis=None):
+        if axis is None:
+            tensor = self.xp.reshape(tensor, (-1,))
+            axis = 0
+        return self.xp.cumulative_sum(tensor, axis=axis)
+
+    def clip(self, tensor, a_min=None, a_max=None):
+        return self.xp.clip(tensor, a_min, a_max)
+
+    def sort(self, tensor, axis=-1):
+        if axis is None:
+            tensor = self.xp.reshape(tensor, (-1,))
+            axis = -1
+        return self.xp.sort(tensor, axis=axis)
+
+    def argsort(self, tensor, axis=-1):
+        if axis is None:
+            tensor = self.xp.reshape(tensor, (-1,))
+            axis = -1
+        return self.xp.argsort(tensor, axis=axis)
+
+    def dot(self, a, b):
+        # Follows numpy.dot: scalars multiply, a matrix or vector `b` gives a
+        # matrix product, and otherwise the last axis of `a` is contracted with
+        # the second-to-last axis of `b`.
+        if a.ndim == 0 or b.ndim == 0:
+            return a * b
+        if b.ndim <= 2:
+            return self.xp.matmul(a, b)
+        return self.xp.tensordot(a, b, axes=([-1], [-2]))
+
+    def norm(self, tensor, order=2, axis=None):
+        if axis == ():
+            axis = None
+        if order == "inf":
+            order = math.inf
+        return self.xp.linalg.vector_norm(tensor, axis=axis, ord=order)
+
+    def lstsq(self, a, b, *args, **kwargs):
+        return self.native.linalg.lstsq(a, b, *args, **kwargs)
+
+    def logsumexp(self, tensor, axis=0):
+        xp = self.xp
+        max_tensor = xp.max(tensor, axis=axis, keepdims=True)
+        max_tensor = xp.where(xp.isfinite(max_tensor), max_tensor, 0)
+        out = xp.log(xp.sum(xp.exp(tensor - max_tensor), axis=axis, keepdims=True))
+        out = out + max_tensor
+        if axis is None:
+            return xp.reshape(out, ())
+        return xp.squeeze(out, axis=axis)
+
+
+# Methods implemented above document themselves with the generic docstrings.
+for _name, _method in list(vars(ArrayAPIBackend).items()):
+    _func = getattr(_method, "__func__", _method)
+    if callable(_func) and not _name.startswith("_") and not _func.__doc__:
+        _func.__doc__ = getattr(Backend, _name).__doc__
+del _name, _method, _func

@@ -49,7 +49,48 @@ It will also provide some useful functions by default (e.g. `kron`, `kr`).
 
 This base class should be subclassed when defining a new backend.
 
-Loading a backend 
+Backends built on the array API standard
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+Most libraries now follow the `Python array API standard
+<https://data-apis.org/array-api/>`_, either directly (NumPy >= 2, JAX) or
+through `array-api-compat <https://data-apis.org/array-api-compat/>`_
+(PyTorch, CuPy). For these, ``tensorly.backend.core.ArrayAPIBackend``
+implements TensorLy's public API once, on top of a standard namespace.
+TensorLy's function names and signatures do not change (``concatenate``,
+``transpose(tensor, axes)``, ``cumsum(tensor, axis=None)``, ...): only their
+implementation uses the standard.
+
+A backend built this way sets two class attributes and implements the
+constructor-related methods; anything else can still be overridden::
+
+    import array_api_compat.torch
+    import torch
+
+    from tensorly.backend.core import ArrayAPIBackend
+
+    class PyTorchBackend(ArrayAPIBackend, backend_name="pytorch"):
+        xp = array_api_compat.torch  # namespace following the standard
+        native = torch  # einsum, kron, trace, diag, lstsq (outside the standard)
+
+        @staticmethod
+        def context(tensor): ...
+
+        @staticmethod
+        def tensor(data, dtype=None, device=None, requires_grad=None): ...
+
+        @staticmethod
+        def is_tensor(tensor): ...
+
+        @staticmethod
+        def to_numpy(tensor): ...
+
+The NumPy, PyTorch, JAX and CuPy backends are written this way. TensorFlow and
+Paddle, which ``array-api-compat`` does not support, subclass ``Backend``
+directly. ``tensorly/tests/test_array_api_backend.py`` runs the shared
+implementation on ``array_api_strict``, which provides only the standard, to
+make sure it does not depend on anything else.
+
+Loading a backend
 ~~~~~~~~~~~~~~~~~
 The logic for loading is in `tensorly/backend/__init__.py`.
 A cache of already loaded backend is maintained 
