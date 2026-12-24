@@ -640,3 +640,115 @@ def test_parafac2_em(linesearch):
         rec_Bi = tl.dot(rec_proj, rec.factors[1]) * rec_A_sign[i]
         Bi_corr = congruence_coefficient(true_Bi, rec_Bi)[0]
         assert_(Bi_corr > 0.98)
+
+
+@pytest.mark.parametrize("linesearch", [False, True])
+def test_parafac2_l2_reg(linesearch):
+    """The ridge penalized fit is a stationary point of the penalized loss."""
+    rng = tl.check_random_state(1234)
+    rank = 3
+    l2_reg = 0.5
+    slices = parafac2_to_slices(
+        random_parafac2(
+            shapes=[(12 + i, 9) for i in range(7)], rank=rank, random_state=rng
+        )
+    )
+    slices = [s + 0.1 * tl.tensor(rng.standard_normal(tl.shape(s))) for s in slices]
+
+    weights, (A, B, C), projections = parafac2(
+        slices,
+        rank,
+        n_iter_max=1000,
+        init="svd",
+        linesearch=linesearch,
+        random_state=0,
+        tol=1e-12,
+        l2_reg=l2_reg,
+    )
+    assert_array_almost_equal(weights, tl.ones(rank))
+
+    # Each factor matrix solves its ridge regression problem
+    projected = tl.stack([tl.transpose(p) @ s for p, s in zip(projections, slices)])
+    AtA, BtB, CtC = (tl.transpose(f) @ f for f in (A, B, C))
+    Id = l2_reg * tl.eye(rank)
+    assert_allclose(
+        A @ (BtB * CtC + Id), tl.einsum("ijk,jr,kr->ir", projected, B, C), rtol=1e-4
+    )
+    assert_allclose(
+        B @ (AtA * CtC + Id), tl.einsum("ijk,ir,kr->jr", projected, A, C), rtol=1e-4
+    )
+    assert_allclose(
+        C @ (AtA * BtB + Id), tl.einsum("ijk,ir,jr->kr", projected, A, B), rtol=1e-4
+    )
+
+    # which implies that the penalty is evenly split between the modes,
+    norms = [tl.to_numpy(tl.norm(f)) for f in (A, B, C)]
+    assert_allclose(norms, [norms[0]] * 3, rtol=1e-4)
+
+    # and every evolving factor matrix is penalized as much as the blueprint
+    for projection in projections:
+        assert_allclose(tl.norm(projection @ B), tl.norm(B), rtol=1e-6)
+
+
+def test_parafac2_l2_reg_shrinks_factors():
+    rng = tl.check_random_state(1234)
+    rank = 2
+    slices = parafac2_to_slices(
+        random_parafac2(shapes=[(10, 8)] * 6, rank=rank, random_state=rng)
+    )
+
+    norms = []
+    for l2_reg in [0.01, 0.1, 1.0, 10.0]:
+        _, factors, _ = parafac2(
+            slices, rank, init="svd", l2_reg=l2_reg, random_state=0, tol=1e-12
+        )
+        norms.append(sum(tl.to_numpy(tl.norm(f)) ** 2 for f in factors))
+
+    assert_(all(larger > smaller for larger, smaller in zip(norms, norms[1:])))
+
+
+def test_parafac2_l2_reg_linesearch():
+    """With a ridge penalty, a jump has to improve the penalized loss."""
+    rng = tl.check_random_state(123)
+    weights, factors, projections = random_parafac2(
+        shapes=[(10, 8)] * 5, rank=2, random_state=rng
+    )
+    slices = parafac2_to_slices((weights, factors, projections))
+    norm_tensor = tl.sqrt(sum(tl.norm(s) ** 2 for s in slices))
+
+    # The jump moves from the exact factors to twice the exact factors
+    step = dict(
+        iteration=4,
+        tensor_slices=slices,
+        factors_last=[tl.zeros(tl.shape(f)) for f in factors],
+        weights=weights,
+        factors=factors,
+        projections=projections,
+    )
+
+    # so it lowers the reconstruction error if the current error is large,
+    line_search = _BroThesisLineSearch(norm_tensor=norm_tensor, svd="truncated_svd")
+    ls_factors, _, _ = line_search.line_step(rec_error=10.0, **step)
+    assert_array_almost_equal(ls_factors[0], 2 * factors[0])
+    assert line_search.acc_fail == 0
+
+    # but a large enough ridge penalty makes the larger factors too expensive
+    line_search = _BroThesisLineSearch(
+        norm_tensor=norm_tensor, svd="truncated_svd", l2_reg=1e6
+    )
+    ls_factors, _, ls_rec_error = line_search.line_step(rec_error=10.0, **step)
+    assert_array_almost_equal(ls_factors[0], factors[0])
+    assert ls_rec_error == 10.0
+    assert line_search.acc_fail == 1
+
+
+def test_parafac2_l2_reg_invalid():
+    rng = tl.check_random_state(1234)
+    slices = parafac2_to_slices(
+        random_parafac2(shapes=[(10, 8)] * 4, rank=2, random_state=rng)
+    )
+
+    with pytest.raises(ValueError):
+        parafac2(slices, 2, l2_reg=-1.0)
+    with pytest.raises(ValueError):
+        parafac2(slices, 2, l2_reg=1.0, nn_modes=[0])
