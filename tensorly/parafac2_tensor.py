@@ -135,21 +135,23 @@ def _validate_parafac2_tensor(parafac2_tensor):
                 f"columns as the rank. However, rank={rank} but projections[{i}].shape[1]={T.shape(projection)[1]}"
             )
 
+        adjoint = T.conj(T.transpose(projection))
         if current_mode_size >= rank:
             # Orthonormal columns
-            inner_product = T.dot(T.transpose(projection), projection)
-            expected = "P.T@P = I"
+            inner_product = T.dot(adjoint, projection)
+            expected = "P.conj().T@P = I"
         else:
             # Fewer rows than the rank: orthonormal columns are impossible, so
             # the projection has orthonormal rows instead
-            inner_product = T.dot(projection, T.transpose(projection))
-            expected = "P@P.T = I"
+            inner_product = T.dot(projection, adjoint)
+            expected = "P@P.conj().T = I"
         identity = T.eye(T.shape(inner_product)[0], **T.context(inner_product))
-        if T.max(T.abs(inner_product - identity)) > 1e-5:
+        deviation = T.abs(inner_product - identity)
+        if T.max(deviation) > 1e-5:
             raise ValueError(
                 f"All the projection matrices must be orthonormal, that is, {expected}. "
                 f"However, for projection {i}, the norm of the deviation from the identity is "
-                f"{T.norm(inner_product - identity)}"
+                f"{T.norm(deviation)}"
             )
 
         shape.append(

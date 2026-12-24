@@ -183,6 +183,9 @@ class PaddleBackend(Backend, backend_name="paddle"):
     def norm(tensor: paddle.Tensor, order=None, axis=None):
         if isinstance(order, str) and order in ["inf", "-inf"]:
             order = float(order)
+        # Older Paddle CPU builds only support real inputs to the vector norm kernel.
+        if paddle.is_complex(tensor) and (axis is None or isinstance(axis, int)):
+            tensor = paddle.abs(tensor)
         return paddle.linalg.norm(tensor, order, axis)
 
     @staticmethod
