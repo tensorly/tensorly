@@ -199,6 +199,11 @@ def _project_tensor_slices(tensor_slices, projections):
     return tl.stack(slices)
 
 
+def _squared_factor_norms(factors):
+    """Sum of the squared Frobenius norms of the factor matrices."""
+    return sum(tl.sum(tl.abs(factor) ** 2) for factor in factors)
+
+
 class _BroThesisLineSearch:
     def __init__(
         self,
@@ -210,6 +215,7 @@ class _BroThesisLineSearch:
         max_fail: int = 4,
         mask=None,
         random_state=None,
+        l2_reg: float = 0,
     ):
         """The line search strategy defined within Rasmus Bro's thesis [1, 2].
 
@@ -235,6 +241,9 @@ class _BroThesisLineSearch:
             missing values and 1 everywhere else.
         random_state : {None, int, np.random.RandomState}
             Passed to the SVD function used to compute the projections.
+        l2_reg : float, default is 0
+            Ridge penalty on the factor matrices. If nonzero, a jump is only accepted
+            when it decreases the penalized loss, not just the reconstruction error.
 
         References
         ----------
@@ -253,6 +262,7 @@ class _BroThesisLineSearch:
         self.nn_modes = nn_modes
         self.mask = mask  # mask for missing values
         self.random_state = random_state
+        self.l2_reg = l2_reg
 
     def line_step(
         self,
@@ -319,7 +329,17 @@ class _BroThesisLineSearch:
         )
         ls_rec_error /= self.norm_tensor
 
-        if ls_rec_error < rec_error:
+        if self.l2_reg:
+            # The loss is the squared error plus the ridge penalty, so both terms
+            # have to be compared (the errors are relative to the norm of the data)
+            scale = self.l2_reg / self.norm_tensor**2
+            improved = ls_rec_error**2 + scale * _squared_factor_norms(
+                factors_ls
+            ) < rec_error**2 + scale * _squared_factor_norms(factors)
+        else:
+            improved = ls_rec_error < rec_error
+
+        if improved:
             self.acc_fail = 0
 
             if self.verbose:
@@ -435,6 +455,7 @@ def parafac2(
     n_iter_parafac: int = 5,
     linesearch: bool = True,
     mask=None,
+    l2_reg: float = 0,
 ):
     r"""PARAFAC2 decomposition [1]_ of a third order tensor via alternating least squares (ALS)
 
@@ -523,6 +544,19 @@ def parafac2(
     mask : ndarray, optional
         An array with the same shape as the tensor. It should be 0 where there are
         missing values and 1 everywhere else.
+    l2_reg : float, default is 0
+        Ridge (Tikhonov) regularization strength. If nonzero, the algorithm minimizes
+
+        .. math::
+
+            \sum_i \| X_i - B_i \text{diag}(a_i) C^T \|_F^2
+            + \text{l2\_reg} \left( \|A\|_F^2 + \|B\|_F^2 + \|C\|_F^2 \right),
+
+        where :math:`B` is the blueprint of the evolving factors, :math:`B_i = P_i B`.
+        As the :math:`P_i` have orthonormal columns, :math:`\|B_i\|_F = \|B\|_F`, so
+        this penalizes every :math:`B_i` equally. If ``normalize_factors=True``, the
+        weights are counted as part of :math:`B`. Not supported together with
+        ``nn_modes``.
 
     Returns
     -------
@@ -572,6 +606,13 @@ def parafac2(
         assert (
             tensor_slices[0].shape[1] == tensor_slices[ii].shape[1]
         ), "All tensor slices must have the same number of columns."
+
+    if l2_reg < 0:
+        raise ValueError(f"l2_reg must be non-negative, but got {l2_reg}.")
+    if l2_reg and nn_modes is not None:
+        raise ValueError(
+            "Ridge regularization (l2_reg) is not supported together with nn_modes."
+        )
 
     weights, factors, projections = initialize_decomposition(
         tensor_slices, rank, init=init, svd=svd, random_state=random_state
@@ -624,6 +665,7 @@ def parafac2(
             nn_modes=nn_modes,
             mask=mask,
             random_state=random_state,
+            l2_reg=l2_reg,
         )
 
     # If nn_modes is set, we use HALS, otherwise, we use the standard parafac implementation.
@@ -640,6 +682,7 @@ def parafac2(
                 verbose=verbose,
                 return_errors=False,
                 normalize_factors=False,
+                l2_reg=l2_reg,
                 mask=None,
                 random_state=random_state,
                 tol=1e-100,
@@ -823,6 +866,19 @@ class Parafac2(DecompositionMixin):
     mask : ndarray, optional
         An array with the same shape as the tensor. It should be 0 where there are
         missing values and 1 everywhere else.
+    l2_reg : float, default is 0
+        Ridge (Tikhonov) regularization strength. If nonzero, the algorithm minimizes
+
+        .. math::
+
+            \sum_i \| X_i - B_i \text{diag}(a_i) C^T \|_F^2
+            + \text{l2\_reg} \left( \|A\|_F^2 + \|B\|_F^2 + \|C\|_F^2 \right),
+
+        where :math:`B` is the blueprint of the evolving factors, :math:`B_i = P_i B`.
+        As the :math:`P_i` have orthonormal columns, :math:`\|B_i\|_F = \|B\|_F`, so
+        this penalizes every :math:`B_i` equally. If ``normalize_factors=True``, the
+        weights are counted as part of :math:`B`. Not supported together with
+        ``nn_modes``.
 
     Returns
     -------
@@ -864,6 +920,7 @@ class Parafac2(DecompositionMixin):
         n_iter_parafac=5,
         linesearch=False,
         mask=None,
+        l2_reg=0,
     ):
         self.rank = rank
         self.n_iter_max = n_iter_max
@@ -878,6 +935,7 @@ class Parafac2(DecompositionMixin):
         self.n_iter_parafac = n_iter_parafac
         self.linesearch = linesearch
         self.mask = mask
+        self.l2_reg = l2_reg
 
     def fit_transform(self, tensor):
         """Decompose an input tensor
@@ -905,5 +963,6 @@ class Parafac2(DecompositionMixin):
             n_iter_parafac=self.n_iter_parafac,
             linesearch=self.linesearch,
             mask=self.mask,
+            l2_reg=self.l2_reg,
         )
         return self.decomposition_
