@@ -102,7 +102,7 @@ class NumpySparseBackend(Backend, backend_name="numpy.sparse"):
         elif order == 1:
             result = np.sum(np.abs(tensor), axis=axis)
         elif order == 2:
-            result = np.sqrt(np.sum(tensor**2, axis=axis))
+            result = np.sqrt(np.sum(np.abs(tensor) ** 2, axis=axis))
         else:
             result = np.sum(np.abs(tensor) ** order, axis=axis) ** (1 / order)
 
