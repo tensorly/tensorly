@@ -559,3 +559,15 @@ def test_constrained_parafac_svd_init_rank_above_unfolding_columns():
         )
         shapes = [tuple(T.shape(f)) for f in out.factors]
         assert shapes == [(5, rank), (2, rank), (2, rank)]
+
+
+def test_constrained_parafac_does_not_modify_fixed_modes():
+    """constrained_parafac must not modify the caller's `fixed_modes` list."""
+    tensor = T.tensor(np.arange(24, dtype=float).reshape(2, 3, 4) + 1)
+    fixed_modes = [0, 2]
+    for _ in range(2):
+        with pytest.warns(UserWarning, match="last mode"):
+            constrained_parafac(
+                tensor, 2, fixed_modes=fixed_modes, n_iter_max=2, random_state=0
+            )
+        assert fixed_modes == [0, 2]
