@@ -2,7 +2,7 @@ import numpy as np
 from numpy.linalg import matrix_rank
 
 from ... import backend as T
-from ..base import random_cp, random_tucker, random_tt, random_tr
+from ..base import random_cp, random_tucker, random_tt, random_tt_matrix, random_tr
 from ...tucker_tensor import tucker_to_tensor
 from ...tenalg import multi_mode_dot
 from ...base import unfold
@@ -160,3 +160,36 @@ def test_random_tr():
         shape = (10, 11, 12)
         rank = (2, 3, 3, 3)
         _ = random_tr(shape, rank)
+
+
+def test_random_tt_matrix_random_state():
+    """An integer seed should not generate the same values in every core"""
+    shape = (3, 3, 3, 2, 2, 2)
+    rank = (1, 4, 4, 1)
+    true_shapes = [(1, 3, 2, 4), (4, 3, 2, 4), (4, 3, 2, 1)]
+
+    factors = random_tt_matrix(shape, rank, random_state=1234)
+    for i, (true_shape, factor) in enumerate(zip(true_shapes, factors)):
+        assert_equal(
+            factor.shape,
+            true_shape,
+            err_msg=f"{i}-th factor has shape {factor.shape}, expected {true_shape}",
+        )
+
+    # The first and last cores have the same number of elements:
+    # they should not contain the same random values
+    first = T.to_numpy(factors[0]).ravel()
+    last = T.to_numpy(factors[-1]).ravel()
+    assert not np.array_equal(first, last)
+
+    # An integer seed is equivalent to a RandomState created from that seed
+    factors_rns = random_tt_matrix(
+        shape, rank, random_state=np.random.RandomState(1234)
+    )
+    for factor, factor_rns in zip(factors, factors_rns):
+        assert_array_almost_equal(factor, factor_rns)
+
+    # The same seed gives the same TT-matrix
+    factors_again = random_tt_matrix(shape, rank, random_state=1234)
+    for factor, factor_again in zip(factors, factors_again):
+        assert_array_almost_equal(factor, factor_again)

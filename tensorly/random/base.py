@@ -264,12 +264,15 @@ def random_tt_matrix(shape, rank, full=False, random_state=None, **context):
 
     rank = validate_tt_matrix_rank(shape, rank)
 
+    # Create the random state once so that the factors are not all drawn
+    # from the start of the same stream when random_state is an integer seed
+    rns = T.check_random_state(random_state)
     factors = []
     for i in range(n_dim):
         factors.append(
             random_tensor(
                 (rank[i], left_shape[i], right_shape[i], rank[i + 1]),
-                random_state=random_state,
+                random_state=rns,
                 **context,
             )
         )
