@@ -318,6 +318,32 @@ def test_parafac2_nn(linesearch):
         )
 
 
+@pytest.mark.parametrize("nn_modes", ["all", [0, 1, 2]])
+def test_parafac2_nn_all_modes_linesearch(nn_modes):
+    """All the factor matrices are non-negative after a line search step"""
+    rank = 2
+    rng = tl.check_random_state(0)
+    tensor = parafac2_to_tensor(
+        random_parafac2([(8, 6)] * 5, rank=rank, random_state=rng)
+    )
+    tensor = tensor + 0.1 * tl.tensor(rng.standard_normal((5, 8, 6)), dtype=tl.float64)
+
+    # The first line search step is in the seventh iteration, so stop right after it.
+    # With this seed the step is accepted and extrapolates B to negative values.
+    with pytest.warns(UserWarning):
+        rec = parafac2(
+            tensor,
+            rank,
+            random_state=3,
+            nn_modes=nn_modes,
+            n_iter_max=7,
+            linesearch=True,
+        )
+
+    for factor in rec.factors:
+        assert_(tl.all(factor >= 0))
+
+
 def test_parafac2_slice_and_tensor_input():
     rng = tl.check_random_state(1234)
     rank = 3
