@@ -57,6 +57,24 @@ def test_sparse_truncated_svd_with_rank_deficient_matrix(shape):
     np.testing.assert_allclose(V @ V.T, np.eye(V.shape[0]), atol=1e-6)
 
 
+@pytest.mark.parametrize("dtype", [np.complex64, np.complex128])
+@pytest.mark.parametrize("axis", [None, 0, 1, ()])
+def test_sparse_l2_norm_complex(dtype, axis):
+    import sparse
+
+    # Squaring directly would cancel the first row's two nonzero entries.
+    dense = np.array([[1, 1j, 0], [-3 + 4j, 0, 0]], dtype=dtype)
+    tensor = sparse.COO.from_numpy(dense)
+    expected = np.sqrt(np.sum(np.abs(dense) ** 2, axis=None if axis == () else axis))
+
+    with sparse_context():
+        result = tl.norm(tensor, axis=axis)
+
+    assert isinstance(result, sparse.COO)
+    assert result.dtype == expected.dtype
+    np.testing.assert_allclose(result.todense(), expected)
+
+
 def test_sparse_partial_unfold():
     """partial_unfold works on sparse tensors and matches the dense result"""
     import sparse
