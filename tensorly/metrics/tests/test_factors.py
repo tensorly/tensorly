@@ -78,6 +78,16 @@ def test_congruence_coefficient(I, R, absolute_value):
     assert permutation[0].tolist() == col_order_2
 
 
+def test_congruence_product_before_matching():
+    # The second pair alone would prefer swapping the columns.
+    matrix = tl.tensor([[3.0, 4.0], [4.0, 3.0]])
+    identity = tl.tensor([[1.0, 0.0], [0.0, 1.0]])
+    reference = [identity, identity]
+    score, permutation = congruence_coefficient(reference, [identity, matrix])
+    assert score == pytest.approx(0.6)
+    assert permutation == [0, 1]
+
+
 @pytest.mark.parametrize("dtype, scale", [("float32", 1e-6), ("float64", 1e-6)])
 def test_congruence_nonzero_norm_product_underflow(dtype, scale):
     matrix = tl.tensor(
