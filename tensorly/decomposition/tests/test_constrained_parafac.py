@@ -306,6 +306,34 @@ def test_constrained_parafac_squared_l2():
     )
 
 
+def test_constrained_parafac_complex():
+    """Test for the CANDECOMP-PARAFAC decomposition with ADMM on a complex tensor"""
+    if T.get_backend() in ["tensorflow", "paddle"]:
+        pytest.skip("Complex tensors are not supported on this backend")
+
+    rng = np.random.default_rng(0)
+    tol = 1e-3
+    factors = [
+        T.tensor(rng.standard_normal((n, 2)) + 1j * rng.standard_normal((n, 2)))
+        for n in (5, 6, 7)
+    ]
+    tensor = cp_to_tensor((None, factors))
+
+    res, errors = constrained_parafac(
+        tensor, rank=2, l2_square_reg=1e-8, n_iter_max=200, return_errors=True
+    )
+    error = T.norm(cp_to_tensor(res) - tensor, 2)
+    error /= T.norm(tensor, 2)
+    assert_(
+        error < tol,
+        f"norm 2 of reconstruction higher = {error} than tolerance={tol}",
+    )
+    assert_(
+        abs(errors[-1] - error) < tol,
+        f"reported error = {errors[-1]} differs from reconstruction error = {error}",
+    )
+
+
 def test_constrained_parafac_monotonicity():
     """Test for the CANDECOMP-PARAFAC decomposition with ADMM under monotonicity constraints"""
     rng = T.check_random_state(1234)

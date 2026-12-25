@@ -369,7 +369,7 @@ def constrained_parafac(
             for i, factor in enumerate(factors):
                 if i != mode:
                     pseudo_inverse = pseudo_inverse * tl.dot(
-                        tl.transpose(factor), factor
+                        tl.transpose(factor), tl.conj(factor)
                     )
 
             mttkrp = unfolding_dot_khatri_rao(tensor, (None, factors), mode)
@@ -399,7 +399,7 @@ def constrained_parafac(
             )
 
         factors_norm = cp_norm((weights, factors))
-        iprod = tl.sum(tl.sum(mttkrp * factors[-1], axis=0) * weights)
+        iprod = tl.real(tl.sum(tl.sum(mttkrp * tl.conj(factors[-1]), axis=0) * weights))
         rec_error = (
             tl.sqrt(tl.abs(norm_tensor**2 + factors_norm**2 - 2 * iprod)) / norm_tensor
         )
