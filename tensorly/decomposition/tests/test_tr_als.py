@@ -95,6 +95,28 @@ def test_tensor_ring_als(
         assert_array_almost_equal(tr_decomp1[i], tr_decomp2[i])
 
 
+@pytest.mark.skipif(
+    tl.get_backend() == "paddle",
+    reason="Paddle's CPU solve only supports real matrices",
+)
+@pytest.mark.parametrize("dtype", ["complex64", "complex128"])
+def test_tensor_ring_als_complex_normal_equations(dtype):
+    tensor = tl.tensor(
+        [[[1 + 0j, 0j], [0j, 0j]], [[0j, 0j], [0j, 1j]]], dtype=getattr(tl, dtype)
+    )
+    decomp = tensor_ring_als(
+        tensor, rank=1, ls_solve="normal_eq", n_iter_max=1, tol=0, random_state=1234
+    )
+
+    # For a rank-one fit, the residual of each slice must be orthogonal
+    # to the outer product of the first two cores after the last update.
+    residual = tensor - tl.tr_to_tensor(decomp)
+    projection = tl.einsum(
+        "i,j,ijk->k", tl.conj(decomp[0][0, :, 0]), tl.conj(decomp[1][0, :, 0]), residual
+    )
+    assert_array_almost_equal(projection, tl.zeros_like(projection))
+
+
 @pytest.mark.parametrize(
     "tensor_shape, rank, n_samples",
     [((6, 2, 3, 2, 6), (3, 2, 4, 12, 18, 3), 300), ((20, 18, 19), (6, 7, 8, 6), 300)],
