@@ -41,6 +41,23 @@ def test_fista():
     assert_array_almost_equal(true_res, x_fista, decimal=2)
 
 
+@pytest.mark.parametrize("tensor_equation", [False, True])
+def test_fista_signed_sparsity(tensor_equation):
+    context = {"dtype": tl.float64}
+    gram = tl.eye(4, **context)
+    target = tl.tensor([[-3.0], [-0.5], [0.5], [3.0]], **context)
+    if tensor_equation:
+        gram = [gram, tl.ones((1, 1), **context)]
+
+    result = fista(
+        target, gram, non_negative=False, sparsity_coef=1.0, ridge_coef=0.5, lr=0.5
+    )
+
+    # For an identity design, soft-threshold at 1 and divide by 1 + 2 * ridge.
+    expected = tl.tensor([[-1.0], [0.0], [0.0], [1.0]], **context)
+    assert_array_almost_equal(result, expected)
+
+
 @skip_tensorflow
 def test_active_set_nnls():
     """Test for active_set_nnls operator. A linear system is Ax=b with known A, b and ground truth x is solved using Active Set.
