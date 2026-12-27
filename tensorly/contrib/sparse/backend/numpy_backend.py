@@ -176,6 +176,13 @@ class NumpySparseBackend(Backend, backend_name="numpy.sparse"):
         else:
             min_dim = dim_2
 
+        # Promote before the Gram product to avoid integer overflow, boolean
+        # arithmetic and loss of precision for nearly dependent rows or columns.
+        if is_sparse(matrix) and (
+            matrix.dtype.kind in "biu" or matrix.dtype.type is np.float16
+        ):
+            matrix = matrix.astype(np.float64)
+
         if not is_sparse(matrix) and (n_eigenvecs is None or n_eigenvecs >= min_dim):
             if n_eigenvecs is None or n_eigenvecs > min_dim:
                 full_matrices = True

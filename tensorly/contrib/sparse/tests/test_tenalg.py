@@ -37,6 +37,28 @@ def test_sparse_unfolding_times_cp():
         _ = sparse_unfolding_dot_khatri_rao(tensor, (weights, factors), mode)
 
 
+@pytest.mark.parametrize(
+    "dense",
+    [
+        np.array([[0, 255, 0], [128, 0, 0]], dtype=np.uint8),
+        np.array([[250, 0, 250], [250, 0, 249]], dtype=np.uint8),
+        np.array([[1, 1], [0, 1], [1, 0]], dtype=bool),
+        np.array([[512.0, 0.0], [0.0, 0.5]], dtype=np.float16),
+    ],
+)
+def test_sparse_svd_integer_and_half_inputs(dense):
+    """The Gram matrix must be computed in floating point."""
+    import sparse
+
+    matrix = sparse.COO.from_numpy(dense)
+    with sparse_context():
+        U, S, V = truncated_svd(matrix)
+
+    expected = np.linalg.svd(dense.astype(float), compute_uv=False)
+    np.testing.assert_allclose(S, expected, rtol=1e-5)
+    np.testing.assert_allclose((U * S) @ V, dense, atol=1e-5)
+
+
 @pytest.mark.parametrize("shape", [(4, 30), (30, 4)])
 def test_sparse_truncated_svd_with_rank_deficient_matrix(shape):
     """Test that the sparse backend provides a finite reduced SVD."""
