@@ -1,6 +1,8 @@
 import tensorly as tl
 from math import sqrt
 
+from tensorly.tenalg.proximal import soft_thresholding
+
 
 def hals_nnls(
     UtM,
@@ -236,6 +238,8 @@ def fista(
     """
     if sparsity_coef is None:
         sparsity_coef = 0
+    # The L1 penalty has a constant gradient only for nonnegative iterates.
+    l1_grad = sparsity_coef if non_negative else 0
 
     if x is None:
         x = tl.zeros(tl.shape(UtM), **tl.context(UtM))
@@ -251,17 +255,19 @@ def fista(
             x_gradient = (
                 -UtM
                 + tl.tenalg.multi_mode_dot(x_update, UtU, transpose=False)
-                + sparsity_coef
+                + l1_grad
                 + 2 * ridge_coef * x_update
             )
         else:
             x_gradient = (
-                -UtM + tl.dot(UtU, x_update) + sparsity_coef + 2 * ridge_coef * x_update
+                -UtM + tl.dot(UtU, x_update) + l1_grad + 2 * ridge_coef * x_update
             )
 
         x_new = x_update - lr * x_gradient
         if non_negative:
             x_new = tl.where(x_new < epsilon, epsilon, x_new)
+        elif sparsity_coef:
+            x_new = soft_thresholding(x_new, lr * sparsity_coef)
         momentum = (1 + sqrt(1 + 4 * momentum_old**2)) / 2
         x_update = x_new + ((momentum_old - 1) / momentum) * (x_new - x)
         momentum_old = momentum
