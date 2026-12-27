@@ -109,10 +109,12 @@ def tensor_ring_als(
                 sol, *_ = tl.lstsq(design_mat, tensor_unf)
 
             elif ls_solve == "normal_eq":
-                # Solve least squares problem via normal equations
-                design_mat_tr = tl.transpose(design_mat)
-                gram_mat = tl.matmul(design_mat_tr, design_mat)
-                rhs_mat = tl.matmul(design_mat_tr, tensor_unf)
+                # Form the adjoint without an extra copy for real matrices.
+                design_mat_H = tl.transpose(design_mat)
+                if tl.context(design_mat)["dtype"] in (tl.complex64, tl.complex128):
+                    design_mat_H = tl.conj(design_mat_H)
+                gram_mat = tl.matmul(design_mat_H, design_mat)
+                rhs_mat = tl.matmul(design_mat_H, tensor_unf)
                 sol = tl.solve(gram_mat, rhs_mat)
 
             # Update core
