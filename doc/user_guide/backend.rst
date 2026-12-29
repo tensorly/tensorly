@@ -6,7 +6,15 @@ TensorLy's backend system
 .. note::
 
    In short, you can write your code using TensorLy and you can transparently combine it and execute with any of the backends. 
-   Currently we support NumPy PyTorch, JAX, TensorFlow, CuPy and Paddle as backends.
+   Currently we support NumPy, PyTorch, JAX, CuPy and Paddle as backends.
+
+.. warning::
+
+   The TensorFlow backend has been removed, as TensorFlow is now in maintenance mode.
+   Selecting it, with ``tl.set_backend('tensorflow')`` or ``TENSORLY_BACKEND=tensorflow``,
+   emits a ``UserWarning`` and falls back to the NumPy backend.
+   If you relied on TensorFlow for automatic differentiation or GPU support,
+   PyTorch or JAX are the recommended replacements; CuPy also runs on GPU.
 
 
 Backend?
@@ -38,7 +46,6 @@ Alternatively during the execution, assuming you have imported TensorLy as ``imp
    * `PyTorch <http://pytorch.org>`_
    * `JAX <https://jax.readthedocs.io/en/latest/developer.html#building-or-installing-jaxlib>`_ 
    * `CuPy <https://docs.cupy.dev/en/stable/install.html>`_
-   * `TensorFlow <https://www.tensorflow.org/install>`_ 
    * `Paddle` <https://www.paddlepaddle.org.cn/en/install/quick?docurl=/documentation/docs/en/develop/install/pip/linux-pip_en.html>`_ 
 
 

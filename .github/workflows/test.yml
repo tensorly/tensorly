@@ -22,10 +22,6 @@ jobs:
             python-version: '3.13'
             TENSORLY_TENALG_BACKEND: 'einsum'
             TESTMON: true
-          - BACKEND: 'tensorflow'
-            python-version: '3.12'
-            TENSORLY_TENALG_BACKEND: 'einsum'
-            TESTMON: true
 
     steps:
     - uses: actions/checkout@v5
@@ -49,9 +45,6 @@ jobs:
         elif [[ "${{matrix.BACKEND}}" == "pytorch" ]]; then
           echo "Installing PyTorch";
           pip install torch torchvision;
-        elif [[ "${{matrix.BACKEND}}" == "tensorflow" ]]; then
-          echo "Installing TensorFlow";
-          pip install tensorflow;
         elif [[ "${{matrix.BACKEND}}" == "jax" ]]; then
           echo "Installing JAX";
           pip install jax jaxlib;
@@ -71,7 +64,7 @@ jobs:
           python -m pip install -e .
         fi
 
-    # pytest-testmon (jax and tensorflow only) records which code each test
+    # pytest-testmon (jax only) records which code each test
     # executes and, on branches other than main, re-runs only the affected tests.
     # One database per backend and environment; main always runs everything and
     # refreshes it. Installed package versions (minus the editable tensorly line,

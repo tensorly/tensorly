@@ -291,7 +291,7 @@ def test_non_negative_tucker(init, hals, monkeypatch):
         nn_method = non_negative_tucker
 
     # This outer tol may never trigger early stopping on backends with lower
-    # numerical precision (e.g. jax/tensorflow), letting this run to
+    # numerical precision (e.g. jax), letting this run to
     # n_iter_max regardless. 40 already reaches well within tol_norm_2/
     # tol_max_abs below for both the hals and multiplicative-update variants.
     nn_core, nn_factors = nn_method(tensor, rank=[3, 4, 3], init=init, n_iter_max=40)
@@ -346,10 +346,6 @@ def test_non_negative_tucker(init, hals, monkeypatch):
         )
 
 
-@pytest.mark.skipif(
-    tl.get_backend() == "tensorflow",
-    reason="Active set is not supported with the tensorflow backend",
-)
 @pytest.mark.parametrize("init", ["svd", "random"])
 def test_non_negative_tucker_hals_active_set(init):
     """Test non_negative_tucker_hals with algorithm="active_set" (issue #581)"""

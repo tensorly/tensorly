@@ -8,7 +8,7 @@ TensorLy supports sparse tensors for some backends and algorithms.
 When selecting a backend to be used for tensorly, this backend will also
 be applied to the sparse implementations. This is because many backends
 natively support both dense and sparse tensors as distinct objects. For example,
-TensorFlow and PyTorch both have (some) support for sparse tensors.
+PyTorch has (some) support for sparse tensors.
 Using TensorLy's dense or sparse interfaces will give you
 appropriate objects for the selected backend.
 

@@ -14,7 +14,8 @@ def test_correlation_index():
     n = np.random.randint(20, 100)  # possible matrix shapes
     X_1 = random_tensor((n, n))
 
-    # Workaround for tensorflow
+    # Permute the columns in NumPy, so the test does not depend on each
+    # backend's support for indexing with an array
     X_perm = tl.to_numpy(X_1)
     X_perm = X_perm[:, np.random.permutation(n)]  # create a column permutation
     X_perm = tl.tensor(X_perm)

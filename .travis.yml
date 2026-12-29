@@ -9,9 +9,6 @@ matrix:
        env: BACKEND=pytorch
      - os: linux
        python: 3.8
-       env: BACKEND=tensorflow
-     - os: linux
-       python: 3.8
        env: BACKEND=numpy DEPLOY_DOCS=1 DEPLOY_PYPI=1
        addons:
          apt:
@@ -41,8 +38,6 @@ install:
         pip install sparse;
       elif [[ "$BACKEND" == "pytorch" ]]; then
         conda install pytorch cpuonly -c pytorch;
-      elif [[ "$BACKEND" == "tensorflow" ]]; then
-        conda install tensorflow;
       elif [[ "$BACKEND" == "jax" ]]; then
         pip install jax jaxlib;
       fi

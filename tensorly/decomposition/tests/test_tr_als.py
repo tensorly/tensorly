@@ -115,7 +115,7 @@ def test_tensor_ring_als_sampled(
     # stop early once converged: for this problem size the error plateaus after a
     # handful of iterations, and running the full 100 iterations regardless just
     # burns time (especially on backends with higher per-iteration dispatch
-    # overhead, e.g. jax/tensorflow) without improving on the achieved accuracy.
+    # overhead, e.g. jax) without improving on the achieved accuracy.
     callback = ErrorTracker()
     tr_decomp = tensor_ring_als_sampled(
         tensor=tensor,
@@ -201,7 +201,7 @@ def test_tensor_ring_als_sampled_large_decomp(uniform_sampling, randomized_error
     # at the latest (across the uniform_sampling/randomized_error combinations below);
     # 75 keeps a healthy margin above that while still cutting a third of the
     # iterations off the previous n_iter_max=100, which matters since each iteration
-    # is expensive on backends with high per-op dispatch overhead (e.g. jax/tensorflow).
+    # is expensive on backends with high per-op dispatch overhead (e.g. jax).
     # Note tol-based early stopping is NOT a safe way to cut this further: with
     # uniform_sampling=True or randomized_error=True, the per-iteration error estimate
     # is noisy enough that the decrease can spuriously fall below a small tol well

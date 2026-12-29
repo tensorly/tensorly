@@ -326,8 +326,8 @@ def non_negative_parafac_hals(
                 # A handful of inner sweeps is enough: each outer ALS iteration
                 # re-linearizes the subproblem anyway, so driving this inner
                 # solve to its own tight convergence is wasted work. This matters
-                # most on backends with high per-op dispatch overhead (jax,
-                # tensorflow), where hals_nnls's sequential row-wise
+                # most on backends with high per-op dispatch overhead (e.g. jax),
+                # where hals_nnls's sequential row-wise
                 # index_update calls make a large n_iter_max extremely costly.
                 nn_factor = hals_nnls(
                     tl.transpose(mttkrp),

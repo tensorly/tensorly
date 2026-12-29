@@ -162,7 +162,7 @@ def test_constrained_parafac_l1():
         return_errors=True,
         tol_outer=1e-16,
         # tol_outer=1e-16 never triggers early stopping (especially on
-        # backends with lower numerical precision, e.g. jax/tensorflow), so
+        # backends with lower numerical precision, e.g. jax), so
         # this always runs the full n_iter_max. 50 already reaches well
         # within tol_norm_2/tol_max_abs below; no need for 1000.
         n_iter_max=50,
@@ -247,7 +247,7 @@ def test_constrained_parafac_group_lasso():
         return_errors=True,
         tol_outer=1e-16,
         # tol_outer=1e-16 never triggers early stopping (especially on
-        # backends with lower numerical precision, e.g. jax/tensorflow), so
+        # backends with lower numerical precision, e.g. jax), so
         # this always runs the full n_iter_max. 50 already reaches well
         # within tol_norm_2/tol_max_abs below; no need for 1000.
         n_iter_max=50,
@@ -350,7 +350,7 @@ def test_constrained_parafac_simplex():
         )
     tensor_init = CPTensor((weights_init, factors_init))
     # The default tol_outer may not be met on backends with lower numerical
-    # precision (e.g. jax/tensorflow), letting this run to the default
+    # precision (e.g. jax), letting this run to the default
     # n_iter_max=100; the decimal=0 assertion below is reached well before
     # that, so cap it explicitly to bound worst-case cost.
     _, factors = constrained_parafac(
