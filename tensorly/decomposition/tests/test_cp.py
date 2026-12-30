@@ -433,6 +433,28 @@ def test_initialize_nn_cp():
     assert_array_equal(tensor, cp_to_tensor(initialised_tensor))
 
 
+@pytest.mark.parametrize("shape", [(6, 7, 8), (7, 7, 7)])
+@pytest.mark.parametrize("fixed_modes", [[2], [0, 2]])
+def test_non_negative_parafac_hals_fixed_last_mode(shape, fixed_modes):
+    """The reported error must be the actual one when the last mode is fixed"""
+    tensor = random_cp(shape, rank=3, full=True, random_state=1234)
+    init = random_cp(shape, rank=3, normalise_factors=False, random_state=0)
+
+    res, errors = non_negative_parafac_hals(
+        tensor,
+        rank=3,
+        init=init,
+        fixed_modes=fixed_modes,
+        n_iter_max=5,
+        return_errors=True,
+    )
+
+    for mode in fixed_modes:
+        assert_array_equal(res.factors[mode], init.factors[mode])
+    true_error = tl.norm(tensor - cp_to_tensor(res), 2) / tl.norm(tensor, 2)
+    assert_array_almost_equal(errors[-1], true_error, decimal=5)
+
+
 def test_non_negative_parafac_hals_one_unconstrained():
     """Test for non-negative PARAFAC HALS
     TODO: more rigorous test
