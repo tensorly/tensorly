@@ -1,7 +1,14 @@
 import numpy as np
+import pytest
 
 import tensorly as tl
-from ..regression import MSE, RMSE, R2_score, correlation
+from ..regression import (
+    MSE,
+    RMSE,
+    R2_score,
+    correlation,
+    reflective_correlation_coefficient,
+)
 from ...testing import assert_array_almost_equal
 
 
@@ -44,3 +51,17 @@ def test_correlation():
     b = tl.tensor([[1, 2, 3, 4, 5]] * 3, dtype=tl.float32)
     res = tl.tensor([0, 0, 0], dtype=tl.float32)
     assert_array_almost_equal(correlation(a, b, axis=1), res)
+
+
+@pytest.mark.parametrize("metric", [correlation, reflective_correlation_coefficient])
+@pytest.mark.parametrize("scale", [1e10, 1e-13])
+def test_correlation_at_extreme_scales(metric, scale):
+    # Both vectors have zero mean. Six matching signs and two mismatches
+    # give a correlation of 0.5, regardless of the common scale.
+    x = tl.tensor([-1, 1] * 4, dtype=tl.float32) * scale
+    y = tl.tensor([-1, 1] * 3 + [1, -1], dtype=tl.float32) * scale
+    assert_array_almost_equal(metric(x, y), 0.5)
+    assert_array_almost_equal(
+        metric(tl.stack([x, x]), tl.stack([y, -y]), axis=1),
+        tl.tensor([0.5, -0.5], dtype=tl.float32),
+    )

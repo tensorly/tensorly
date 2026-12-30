@@ -57,6 +57,18 @@ def R2_score(X_original, X_predicted):
     return 1 - T.norm(X_predicted - X_original) ** 2.0 / T.norm(X_original) ** 2.0
 
 
+def _sqrt_product(a, b):
+    # For complex values, splitting the principal square root can flip the sign.
+    if a.dtype in (T.complex64, T.complex128) or b.dtype in (T.complex64, T.complex128):
+        return T.sqrt(a * b)
+    if a.dtype != b.dtype:
+        # Promote before taking square roots, as the original product did.
+        a, b = a + T.zeros_like(b), b + T.zeros_like(a)
+    # The product of two finite second moments can overflow or underflow
+    # even when the product of their square roots is representable.
+    return T.sqrt(a) * T.sqrt(b)
+
+
 def reflective_correlation_coefficient(y_true, y_pred, axis=None):
     """Reflective variant of Pearson's product moment correlation coefficient
     where the predictions are not centered around their mean values.
@@ -72,8 +84,8 @@ def reflective_correlation_coefficient(y_true, y_pred, axis=None):
     -------
     float: reflective correlation coefficient
     """
-    return T.sum(y_true * y_pred, axis=axis) / T.sqrt(
-        T.sum(y_true**2, axis=axis) * T.sum(y_pred**2, axis=axis)
+    return T.sum(y_true * y_pred, axis=axis) / _sqrt_product(
+        T.sum(y_true**2, axis=axis), T.sum(y_pred**2, axis=axis)
     )
 
 
@@ -103,6 +115,6 @@ def standard_deviation(y, axis=None):
 
 def correlation(y_true, y_pred, axis=None):
     """Pearson's product moment correlation coefficient"""
-    return covariance(y_true, y_pred, axis=axis) / T.sqrt(
-        variance(y_true, axis) * variance(y_pred, axis)
+    return covariance(y_true, y_pred, axis=axis) / _sqrt_product(
+        variance(y_true, axis), variance(y_pred, axis)
     )
