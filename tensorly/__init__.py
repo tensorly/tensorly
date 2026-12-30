@@ -58,7 +58,6 @@ from .backend import (
     ndim,
     to_numpy,
     copy,
-    float64,
     concatenate,
     reshape,
     transpose,
@@ -128,8 +127,6 @@ from .backend import (
     pi,
     inf,
     nan,
-    int32,
-    int64,
 )
 
 from . import backend
@@ -153,6 +150,8 @@ def __dir__():
     # return _get_backend_dir() + static_items
 
 
+# This also covers the dtypes (e.g. tl.float64). They must not be imported above:
+# that would fix them to the backend in use when tensorly is imported.
 __getattr__ = backend.__getattribute__
 
 

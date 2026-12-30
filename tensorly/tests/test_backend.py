@@ -176,6 +176,20 @@ def test_backend_and_tensorly_module_attributes():
         tl.not_a_real_attribute
 
 
+def test_dtypes_follow_backend():
+    """The dtypes are those of the current backend, not of the one in use at import"""
+    torch = pytest.importorskip("torch")
+
+    for name in ["int32", "int64", "float32", "float64", "complex64", "complex128"]:
+        with tl.backend_context("numpy"):
+            assert getattr(tl, name) is getattr(T, name) is getattr(np, name)
+        with tl.backend_context("pytorch"):
+            assert getattr(tl, name) is getattr(T, name) is getattr(torch, name)
+            assert tl.tensor([1, 2], dtype=getattr(tl, name)).dtype is getattr(
+                torch, name
+            )
+
+
 def test_tensor_creation():
     tensor = T.tensor(np.arange(12).reshape((4, 3)))
     tensor2 = tl.tensor(np.arange(12).reshape((4, 3)))
