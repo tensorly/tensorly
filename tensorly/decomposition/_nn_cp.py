@@ -345,7 +345,9 @@ def non_negative_parafac_hals(
                 weights, factors = cp_normalize((weights, factors))
         if tol:
             factors_norm = cp_norm((weights, factors))
-            iprod = tl.sum(tl.sum(mttkrp * factors[-1], axis=0))
+            # mttkrp was computed for the last updated mode, which is not the last
+            # mode of the tensor when that one is fixed
+            iprod = tl.sum(tl.sum(mttkrp * factors[modes[-1]], axis=0))
             rec_error = (
                 tl.sqrt(tl.abs(norm_tensor**2 + factors_norm**2 - 2 * iprod))
                 / norm_tensor
@@ -559,7 +561,6 @@ class CP_NN_HALS(DecompositionMixin):
         If 'abs_rec_error', ALS terminates when ``|previous rec_error - current rec_error| < tol``.
     fixed_modes : list, default is None
         A list of modes for which the initial value is not modified.
-        The last mode cannot be fixed due to error computation.
     svd_mask_repeats: int
         If using a tensor with masked values, this initializes using SVD multiple times to
         remove the effect of these missing values on the initialization.
