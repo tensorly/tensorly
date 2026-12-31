@@ -335,6 +335,10 @@ def parafac(
             DeprecationWarning,
         )
 
+    # A boolean mask cannot be subtracted from 1 by every backend: use the tensor dtype
+    if mask is not None:
+        mask = tl.tensor(mask, dtype=tensor.dtype)
+
     # bool is a subclass of int, so True has to be checked explicitly
     if orthogonalise is True or (orthogonalise and not isinstance(orthogonalise, int)):
         orthogonalise = n_iter_max
