@@ -547,3 +547,15 @@ def test_constrained_parafac_random_initialization_seed():
     assert_array_almost_equal(first.weights, second.weights)
     for first_factor, second_factor in zip(first.factors, second.factors):
         assert_array_almost_equal(first_factor, second_factor)
+
+
+def test_constrained_parafac_svd_init_rank_above_unfolding_columns():
+    """SVD init pads the factors when an unfolding has fewer columns than the rank"""
+    tensor = T.tensor(np.arange(20, dtype=float).reshape(5, 2, 2))
+
+    for rank in (5, 6):
+        out = constrained_parafac(
+            tensor, rank=rank, init="svd", non_negative=True, n_iter_max=2
+        )
+        shapes = [tuple(T.shape(f)) for f in out.factors]
+        assert shapes == [(5, rank), (2, rank), (2, rank)]

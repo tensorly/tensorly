@@ -145,3 +145,16 @@ def test_single_matrix_weights_and_mask():
     mask = T.tensor([0.0, 2.0])
     expected = T.tensor([[0.0, 0.0, 0.0], [16.0, 0.0, -12.0]])
     assert_array_equal(khatri_rao([matrix], weights=weights, mask=mask), expected)
+
+
+def test_masked_khatri_rao_preserves_factors():
+    first = T.tensor([[1.0, 2.0], [3.0, 4.0]])
+    second = T.tensor([[5.0, 6.0], [7.0, 8.0], [9.0, 10.0]])
+    factors = [first, second]
+    mask = T.tensor([[1.0, 0.0, 1.0], [0.0, 1.0, 0.0]])
+    unmasked = khatri_rao(factors)
+    expected = unmasked * T.reshape(mask, (-1, 1))
+
+    assert_array_equal(khatri_rao(factors, mask=mask), expected)
+    assert len(factors) == 2
+    assert_array_equal(khatri_rao(factors), unmasked)

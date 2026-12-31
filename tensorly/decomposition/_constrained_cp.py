@@ -120,9 +120,9 @@ def initialize_constrained_parafac(
                 idx = min(rank, tl.shape(S)[0])
                 U = tl.index_update(U, tl.index[:, :idx], U[:, :idx] * S[:idx])
 
-            if tensor.shape[mode] < rank:
+            if U.shape[1] < rank:
                 random_part = tl.tensor(
-                    rng.random_sample((U.shape[0], rank - tl.shape(tensor)[mode])),
+                    rng.random_sample((U.shape[0], rank - U.shape[1])),
                     **tl.context(tensor),
                 )
                 U = tl.concatenate([U, random_part], axis=1)

@@ -71,3 +71,15 @@ def test_correlation_index_per_factor_scores(method, changed_factors):
 
     score = correlation_index(factors_1, factors_2, method=method)
     assert_array_almost_equal(score, expected)
+
+
+@pytest.mark.parametrize("method", ["max_score", "min_score", "avg_score"])
+def test_correlation_index_rejects_unpaired_factors(method):
+    factor = tl.tensor([[1.0, 0.0], [0.0, 1.0]])
+    factors = [factor, factor]
+    extra = factors + [factor]
+
+    with pytest.raises(ValueError, match="same number of factors"):
+        correlation_index(factors, extra, method=method)
+    with pytest.raises(ValueError, match="same number of factors"):
+        correlation_index(extra, factors, method=method)

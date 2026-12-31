@@ -721,3 +721,28 @@ def test_dtype_tensor_init_paddle():
             array_py = array.tolist()
             tensor = T.tensor(array_py, dtype=dtype)
             assert tensor.dtype == dtype
+
+
+def test_numpy_device():
+    with tl.backend_context("numpy"):
+        tensor = tl.tensor((3, 3), dtype=T.float64, device="cpu")
+        assert_equal(tensor.device, "cpu")
+        assert_equal(
+            tl.context(tensor), {"dtype": np.dtype("float64"), "device": "cpu"}
+        )
+
+        # Creating tensors from context preserves dtype and device
+        ctx = tl.context(tensor)
+        for created in (
+            tl.tensor([1, 2, 3], **ctx),
+            tl.zeros((2, 2), **ctx),
+            tl.ones((2, 2), **ctx),
+            tl.eye(2, **ctx),
+            tl.zeros_like(tensor, **ctx),
+        ):
+            assert_equal(created.dtype, tensor.dtype)
+            assert_equal(created.device, "cpu")
+
+        # Invalid device should raise ValueError
+        with assert_raises(ValueError):
+            tl.tensor((3, 3), dtype=T.float64, device="cuda")

@@ -24,6 +24,8 @@ def tensor_ring(
         function to use to compute the SVD, acceptable values in tensorly.SVD_FUNS
     verbose : boolean, optional
             level of verbosity
+    random_state : {None, int, np.random.RandomState}, optional
+        used by randomized SVD methods
 
     Returns
     -------
@@ -140,6 +142,8 @@ class TensorRing(DecompositionMixin):
         function to use to compute the SVD, acceptable values in tensorly.SVD_FUNS
     verbose : boolean, optional
             level of verbosity
+    random_state : {None, int, np.random.RandomState}, optional
+        used by randomized SVD methods
 
     Returns
     -------
@@ -151,14 +155,22 @@ class TensorRing(DecompositionMixin):
     .. [1] Qibin Zhao et al. "Tensor Ring Decomposition" arXiv preprint arXiv:1606.05535, (2016).
     """
 
-    def __init__(self, rank, mode=0, svd="truncated_svd", verbose=False):
+    def __init__(
+        self, rank, mode=0, svd="truncated_svd", verbose=False, random_state=None
+    ):
         self.rank = rank
         self.mode = mode
         self.svd = svd
         self.verbose = verbose
+        self.random_state = random_state
 
     def fit_transform(self, tensor):
         self.decomposition_ = tensor_ring(
-            tensor, rank=self.rank, mode=self.mode, svd=self.svd, verbose=self.verbose
+            tensor,
+            rank=self.rank,
+            mode=self.mode,
+            svd=self.svd,
+            verbose=self.verbose,
+            random_state=self.random_state,
         )
         return self.decomposition_

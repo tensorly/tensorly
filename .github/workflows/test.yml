@@ -7,7 +7,7 @@ jobs:
     runs-on: ubuntu-latest
 
     env:
-      PADDLE_VERSION: '3.0.0b1'
+      PADDLE_VERSION: '3.0.0b2'
 
     strategy:
       fail-fast: false

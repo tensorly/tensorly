@@ -548,24 +548,29 @@ def test_update_imputed():
 
     # Check that _update_imputed works correctly when imputing values according to nanmean of mode-2 slices
 
-    slices[slices_masks == 0] == tl.nan
-    slices = list(slices)
-
-    for i in range(len(slices)):
-        slices[i] = tl.where(
-            tl.tensor(slices_masks[i] == 0),
-            tl.tensor(np.nanmean(slices[i])),
-            tl.tensor(slices[i]),
+    # The missing entries are filled with the mean of the entries that are not
+    # missing, which is the nanmean of the slice once the missing entries are NaN.
+    nan_slices = [
+        tl.where(tl.tensor(slice_mask == 0), tl.tensor(np.nan), tl.tensor(slice))
+        for slice, slice_mask in zip(slices, slices_masks)
+    ]
+    expected_slices = [
+        tl.where(
+            tl.tensor(slice_mask == 0),
+            tl.tensor(np.nanmean(nan_slice)),
+            tl.tensor(slice),
         )
+        for slice, nan_slice, slice_mask in zip(slices, nan_slices, slices_masks)
+    ]
 
     imputed_tensor = _update_imputed(
-        tensor_slices=slices,
+        tensor_slices=list(slices),
         mask=slices_masks,
         decomposition=random_parafac2_tensor,
         method="mode-2",
     )
 
-    assert_allclose(imputed_tensor, slices)
+    assert_allclose(imputed_tensor, expected_slices)
 
 
 @pytest.mark.parametrize("linesearch", [False, True])
