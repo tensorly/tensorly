@@ -3,7 +3,7 @@ Core operations on CP tensors.
 """
 
 from . import backend as T
-from .base import fold, tensor_to_vec
+from .base import fold, tensor_to_vec, unfold
 from ._factorized_tensor import FactorizedTensor
 from .tenalg import khatri_rao, outer, unfolding_dot_khatri_rao
 from .metrics.factors import congruence_coefficient
@@ -535,7 +535,8 @@ def cp_to_unfolded(cp_tensor, mode):
     cp_tensor : CPTensor = (weight, factors)
         factors is a list of matrices, all with the same number of columns
         ie for all u in factor_matrices:
-        u[i] has shape (s_u_i, R), where R is fixed
+        u[i] has shape (s_u_i, R), where R is fixed.
+        For rank one, factors can also be vectors of shape (s_u_i,).
     mode: int
         mode of the desired unfolding
 
@@ -549,8 +550,16 @@ def cp_to_unfolded(cp_tensor, mode):
     Writing factors = [U_1, ..., U_n], we exploit the fact that
     ``U_k = U[k].dot(khatri_rao(U_1, ..., U_k-1, U_k+1, ..., U_n))``
     """
-    _validate_cp_tensor(cp_tensor)
+    shape, rank = _validate_cp_tensor(cp_tensor)
     weights, factors = cp_tensor
+
+    if len(shape) == 1:
+        # There are no other factors for the Khatri-Rao product.
+        return unfold(cp_to_tensor(cp_tensor), mode)
+
+    if rank == 1:
+        # Keep the rank dimension on both sides of the matrix product.
+        factors = [T.reshape(factor, (-1, 1)) for factor in factors]
 
     if weights is not None:
         return T.dot(

@@ -294,6 +294,26 @@ def test_cp_to_unfolded():
         )
 
 
+@pytest.mark.parametrize("mode", [0, 1])
+def test_cp_to_unfolded_with_vector_factors(mode):
+    a = tl.tensor([1.0, 2.0])
+    b = tl.tensor([3.0, 4.0, 5.0])
+    expected = unfold(tl.tenalg.outer([a, b]), mode)
+    assert_array_equal(cp_to_unfolded((None, [a, b]), mode), expected)
+
+    cp = CPTensor((tl.tensor([2.0]), [a, tl.reshape(b, (-1, 1))]))
+    assert_array_equal(cp.to_unfolded(mode), 2 * expected)
+
+
+def test_cp_to_unfolded_single_mode():
+    factor = tl.tensor([[1.0, 2.0], [3.0, 4.0], [5.0, 6.0]])
+    cp = CPTensor((tl.tensor([2.0, -1.0]), [factor]))
+    assert_array_equal(cp.to_unfolded(0), tl.tensor([[0.0], [2.0], [4.0]]))
+    assert_array_equal(
+        cp_to_unfolded((None, [factor]), 0), tl.tensor([[3.0], [7.0], [11.0]])
+    )
+
+
 def test_cp_to_vec():
     """Test for cp_to_vec"""
     U1 = np.reshape(np.arange(1, 10, dtype=float), (3, 3))
