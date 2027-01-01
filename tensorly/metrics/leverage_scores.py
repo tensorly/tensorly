@@ -32,7 +32,7 @@ def leverage_score_dist(matrix):
 
     U, S, _ = tl.svd(matrix, full_matrices=False)
     mat_dtype = tl.context(matrix)["dtype"]
-    rank_cutoff = tl.max(S) * max(matrix.shape) * tl.eps(mat_dtype)
+    rank_cutoff = tl.max(S) * (max(matrix.shape) * tl.eps(mat_dtype))
     num_rank = (
         int(tl.max(tl.where(S > rank_cutoff)[0])) + 1
     )  # int(...) needed for mxnet

@@ -77,3 +77,9 @@ def test_float32_leverage_score_dist():
     assert_array_almost_equal(result, expected, decimal=5)
     assert_array_almost_equal(tensor, original)
     tl.check_random_state(1234).choice(len(result), size=10, p=result)
+
+
+def test_leverage_score_large_finite_singular_values():
+    # The rank cutoff is finite even though twice the largest singular value is not.
+    x = tl.tensor([[2.0**1023, 0.0], [0.0, 2.0**1022]], dtype=tl.float64)
+    assert_array_almost_equal(leverage_score_dist(x), [0.5, 0.5])
